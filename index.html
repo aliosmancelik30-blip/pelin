@@ -1,0 +1,2286 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#050308">
+  <title>Pelin — Sana Özel 3B Hikâye</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --in-oklab: ;
+      --in-oklch: ;
+      --bg-obsidian: #050308;
+      --bg-plum: #110515;
+      --bg-velvet: #1b0714;
+      --champagne: #f6d39c;
+      --champagne-bright: #fde8c8;
+      --rose-gold: #e89ca4;
+      --rose-blush: #f3b6bd;
+      --pearl: #fff8f3;
+      --hairline: rgba(246, 211, 156, 0.26);
+      --hairline-strong: rgba(246, 211, 156, 0.58);
+      --glass-bg: rgba(12, 6, 18, 0.56);
+      --font-display: 'Cormorant Garamond', 'Bodoni MT', 'Didot', 'Palatino Linotype', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --ease-luxe: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @supports (background: linear-gradient(in oklab, white, black)) {
+      :root {
+        --in-oklab: in oklab;
+        --in-oklch: in oklch;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 34% var(--in-oklab), var(--bg-velvet) 0%, var(--bg-plum) 46%, var(--bg-obsidian) 100%);
+      color: var(--pearl);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #stageCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+      cursor: grab;
+    }
+
+    #stageCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* Zone 1: Minimal Luxury Header (Top 0-9%) */
+    .top-header {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      right: max(16px, env(safe-area-inset-right));
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .brand-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .brand-emblem {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(10, 5, 16, 0.46);
+      border: 1px solid rgba(246, 211, 156, 0.22);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--champagne-bright);
+    }
+
+    .brand-star {
+      color: var(--rose-gold);
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .chapter-badge {
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      color: rgba(246, 211, 156, 0.8);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--hairline);
+      background: var(--glass-bg);
+      color: var(--champagne-bright);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.26s var(--ease-luxe), border-color 0.24s ease, background-color 0.24s ease;
+    }
+
+    .icon-btn:hover {
+      transform: scale(1.06);
+      border-color: var(--hairline-strong);
+      background: rgba(28, 12, 34, 0.78);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .icon-btn:focus-visible,
+    .cta-hairline:focus-visible,
+    .progress-hit:focus-visible,
+    .modal-close:focus-visible {
+      outline: 2px solid var(--champagne-bright);
+      outline-offset: 3px;
+    }
+
+    /* Zone 3: Lower Seamless Editorial Floor (60%-88%) — Zero Overlap With Upper 3D Stage */
+    .editorial-floor {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 64px clamp(20px, 5vw, 48px) calc(52px + env(safe-area-inset-bottom));
+      background: linear-gradient(
+        to top var(--in-oklab),
+        rgba(5, 3, 8, 0.94) 0%,
+        rgba(5, 3, 8, 0.62) 60%,
+        transparent 100%
+      );
+      isolation: isolate;
+    }
+
+    /* Scenes I - V Narrative Block */
+    .narrative-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 560px;
+      gap: 10px;
+      opacity: 1;
+      translate: 0 0;
+      transition:
+        display 0.55s var(--ease-luxe),
+        opacity 0.55s var(--ease-luxe),
+        translate 0.55s var(--ease-luxe);
+      transition-behavior: allow-discrete;
+    }
+
+    @starting-style {
+      .narrative-block {
+        opacity: 0;
+        translate: 0 14px;
+      }
+    }
+
+    .narrative-block:where([hidden], [data-closing]) {
+      opacity: 0;
+      translate: 0 -10px;
+    }
+
+    .narrative-block[hidden] {
+      display: none;
+    }
+
+    .narrative-kicker {
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.36em;
+      text-transform: uppercase;
+      color: var(--champagne);
+    }
+
+    .narrative-line {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(20px, 5vw, 31px);
+      line-height: 1.28;
+      color: var(--pearl);
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.9);
+      transition: opacity 0.28s ease, transform 0.28s var(--ease-luxe);
+    }
+
+    .narrative-line.is-swapping {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .cta-hairline {
+      margin-top: 6px;
+      padding: 11px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 232, 200, 0.44);
+      background: rgba(16, 7, 22, 0.52);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--champagne-bright);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.28s var(--ease-luxe), border-color 0.26s ease, background-color 0.26s ease;
+    }
+
+    .cta-hairline:hover {
+      transform: translateY(-2px);
+      border-color: var(--champagne-bright);
+      background: rgba(42, 14, 38, 0.72);
+    }
+
+    .cta-hairline:active {
+      transform: scale(0.96);
+    }
+
+    .cta-secondary {
+      border-color: rgba(246, 211, 156, 0.28);
+      background: rgba(12, 6, 18, 0.42);
+      letter-spacing: 0.18em;
+      padding: 10px 18px;
+    }
+
+    .cta-primary-rose {
+      border-color: rgba(243, 182, 189, 0.52);
+      background: rgba(126, 18, 52, 0.36);
+      letter-spacing: 0.18em;
+      padding: 10px 18px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      #advanceBtn {
+        animation: subtlePulse 3.2s ease-in-out infinite;
+      }
+      @keyframes subtlePulse {
+        0%, 100% { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(246, 211, 156, 0.24); }
+        50% { box-shadow: 0 8px 28px rgba(168, 24, 67, 0.3), 0 0 0 7px rgba(246, 211, 156, 0); }
+      }
+    }
+
+    .drag-hint {
+      margin-top: 2px;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      color: rgba(255, 248, 243, 0.52);
+    }
+
+    /* Scene VI Climax Block */
+    .finale-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 680px;
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      transition:
+        display 0.72s var(--ease-luxe),
+        opacity 0.72s var(--ease-luxe),
+        translate 0.72s var(--ease-luxe),
+        scale 0.72s var(--ease-luxe);
+      transition-behavior: allow-discrete;
+    }
+
+    @starting-style {
+      .finale-block {
+        opacity: 0;
+        translate: 0 18px;
+        scale: 0.97;
+      }
+    }
+
+    .finale-block:where([hidden], [data-closing]) {
+      opacity: 0;
+      translate: 0 14px;
+      scale: 0.98;
+    }
+
+    .finale-block[hidden] {
+      display: none;
+    }
+
+    .finale-eyebrow {
+      font-size: clamp(9.5px, 2.5vw, 11.5px);
+      font-weight: 500;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--champagne);
+      margin-bottom: 4px;
+    }
+
+    .finale-title {
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: clamp(30px, 7.6vw, 54px);
+      line-height: 1.04;
+      color: var(--pearl);
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95);
+    }
+
+    .pelin-name {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 600;
+      font-size: clamp(46px, 12vw, 82px);
+      line-height: 1.02;
+      padding: 0 0.08em;
+      color: var(--champagne-bright);
+      background: linear-gradient(
+        118deg var(--in-oklab),
+        #fff5e4 0%,
+        #f6d39c 26%,
+        #f4bcc4 54%,
+        #fde8c8 80%,
+        #fff8f3 100%
+      );
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 20px rgba(232, 156, 164, 0.38)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.9));
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .pelin-name {
+        animation: champagneSweep 7s ease-in-out infinite;
+      }
+      @keyframes champagneSweep {
+        0%, 100% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+      }
+    }
+
+    body.is-paused #advanceBtn,
+    body.is-paused .pelin-name {
+      animation-play-state: paused !important;
+    }
+
+    .finale-sub {
+      margin-top: 6px;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(15.5px, 3.9vw, 20px);
+      color: rgba(255, 248, 243, 0.88);
+    }
+
+    .finale-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 150px;
+      margin: 8px auto 4px;
+    }
+
+    .finale-ornament span {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg var(--in-oklab), transparent, rgba(246, 211, 156, 0.65), transparent);
+    }
+
+    .finale-ornament i {
+      font-style: normal;
+      font-size: 10px;
+      color: var(--champagne);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .finale-block:not([hidden]) > * {
+        animation: finaleStagger 0.72s var(--ease-luxe) both;
+      }
+      .finale-block:not([hidden]) > :nth-child(1) { animation-delay: 0.05s; }
+      .finale-block:not([hidden]) > :nth-child(2) { animation-delay: 0.14s; }
+      .finale-block:not([hidden]) > :nth-child(3) { animation-delay: 0.24s; }
+      .finale-block:not([hidden]) > :nth-child(4) { animation-delay: 0.34s; }
+      .finale-block:not([hidden]) > :nth-child(5) { animation-delay: 0.42s; }
+      .finale-block:not([hidden]) > :nth-child(6) { animation-delay: 0.50s; }
+      @keyframes finaleStagger {
+        from { opacity: 0; translate: 0 12px; }
+        to { opacity: 1; translate: 0 0; }
+      }
+    }
+
+    .finale-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* Zone 4: 6 Ultra-Thin Luxury Story Progress Bars (Bottom 91%-98%) */
+    .story-progress {
+      position: fixed;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: min(340px, calc(100vw - 36px));
+      z-index: 10;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .progress-hit {
+      height: 28px;
+      display: flex;
+      align-items: center;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(246, 211, 156, 0.22);
+      transition: background-color 0.3s ease, transform 0.3s var(--ease-luxe);
+    }
+
+    .progress-hit[data-visited="true"] .progress-bar {
+      background: rgba(246, 211, 156, 0.56);
+    }
+
+    .progress-hit[aria-current="step"] .progress-bar {
+      background: linear-gradient(90deg var(--in-oklab), var(--champagne-bright), var(--rose-blush));
+      transform: scaleY(1.35);
+      box-shadow: 0 0 10px rgba(246, 211, 156, 0.45);
+    }
+
+    /* Floating Touch Whisper Phrases (Scene VI Upper Stage) */
+    .whisper-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      overflow: hidden;
+    }
+
+    .floating-whisper {
+      position: fixed;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 600;
+      font-size: clamp(18px, 4.5vw, 25px);
+      color: var(--champagne-bright);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.92), 0 0 22px rgba(232, 156, 164, 0.45);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      will-change: transform, opacity;
+      animation: whisperFloat 2s var(--ease-luxe) forwards;
+    }
+
+    @keyframes whisperFloat {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.86); }
+      18% { opacity: 1; transform: translate(-50%, -55%) scale(1.0); }
+      100% { opacity: 0; transform: translate(-50%, -145%) scale(1.04); }
+    }
+
+    /* Luxury Love Letter Modal */
+    .letter-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 2, 9, 0.8);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 1;
+      transition:
+        display 0.42s var(--ease-luxe),
+        opacity 0.42s var(--ease-luxe);
+      transition-behavior: allow-discrete;
+    }
+
+    @starting-style {
+      .letter-overlay { opacity: 0; }
+      .letter-overlay .letter-card { opacity: 0; translate: 0 20px; scale: 0.96; }
+    }
+
+    .letter-overlay:where([hidden], [data-closing]) { opacity: 0; }
+    .letter-overlay:where([hidden], [data-closing]) .letter-card { opacity: 0; translate: 0 16px; scale: 0.96; }
+    .letter-overlay[hidden] { display: none; }
+
+    .letter-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: min(84dvh, 640px);
+      overflow-y: auto;
+      padding: clamp(24px, 5vw, 42px);
+      border-radius: 26px;
+      background: linear-gradient(160deg var(--in-oklab), rgba(28, 12, 34, 0.96) 0%, rgba(12, 5, 18, 0.98) 60%, rgba(30, 10, 26, 0.96) 100%);
+      border: 1px solid rgba(246, 211, 156, 0.34);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 244, 224, 0.18);
+      text-align: center;
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      transition: opacity 0.42s var(--ease-luxe), translate 0.42s var(--ease-luxe), scale 0.42s var(--ease-luxe);
+    }
+
+    .letter-crest {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 14px;
+      display: block;
+    }
+
+    .letter-salutation {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(26px, 6vw, 34px);
+      font-weight: 600;
+      color: var(--champagne-bright);
+      margin-bottom: 16px;
+    }
+
+    .letter-body {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      font-size: clamp(13.5px, 3.6vw, 15px);
+      font-weight: 300;
+      line-height: 1.74;
+      color: rgba(255, 248, 243, 0.92);
+    }
+
+    .letter-signature {
+      margin-top: 22px;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 22px;
+      color: var(--rose-blush);
+    }
+
+    .modal-close {
+      margin-top: 20px;
+      padding: 10px 28px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline-strong);
+      background: rgba(246, 211, 156, 0.14);
+      color: var(--champagne-bright);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .narrative-block,
+      .finale-block,
+      .letter-overlay,
+      .letter-card {
+        transition-duration: 0.16s;
+      }
+      .narrative-block:where([hidden], [data-closing]),
+      .finale-block:where([hidden], [data-closing]),
+      .letter-overlay:where([hidden], [data-closing]) .letter-card,
+      @starting-style {
+        .narrative-block,
+        .finale-block,
+        .letter-overlay .letter-card {
+          translate: none;
+          scale: 1;
+        }
+      }
+      .floating-whisper {
+        animation-duration: 0.8s;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stageCanvas" aria-label="Pelin için dokundukça dönüşen 3 boyutlu mücevher ve yıldız sahnesi"></canvas>
+
+  <!-- Zone 1: Top Header -->
+  <header class="top-header">
+    <div class="brand-cluster">
+      <div class="brand-emblem">
+        <span class="brand-star" aria-hidden="true">✦</span>
+        <span>PELİN</span>
+      </div>
+      <span id="chapterCounter" class="chapter-badge" aria-live="polite">01 / 06</span>
+    </div>
+
+    <div class="header-actions">
+      <button id="pauseBtn" class="icon-btn" type="button" aria-label="Animasyonu Duraklat" title="Animasyonu Duraklat">
+        <svg id="pauseIcon" viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="9" y1="6" x2="9" y2="18"></line>
+          <line x1="15" y1="6" x2="15" y2="18"></line>
+        </svg>
+        <svg id="playIcon" viewBox="0 0 24 24" aria-hidden="true" hidden>
+          <polygon points="8,5 19,12 8,19" fill="currentColor" stroke="none"></polygon>
+        </svg>
+      </button>
+
+      <button id="soundBtn" class="icon-btn" type="button" aria-label="Sesi Aç" title="Sesi Aç">
+        <svg id="soundOnIcon" viewBox="0 0 24 24" aria-hidden="true" hidden>
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="soundOffIcon" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="22" y1="9" x2="16" y2="15"></line>
+          <line x1="16" y1="9" x2="22" y2="15"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Zone 3: Seamless Lower Editorial Floor (Upper Half 100% Clear for 3D Objects!) -->
+  <main class="editorial-floor">
+    <div id="narrativeBlock" class="narrative-block">
+      <span id="narrativeKicker" class="narrative-kicker">Bölüm I</span>
+      <p id="narrativeLine" class="narrative-line">Sana sakladığım bir dünya var.</p>
+      <button id="advanceBtn" class="cta-hairline" type="button">Dokun ve Aç</button>
+      <span class="drag-hint">3B incelemek için sürükle</span>
+    </div>
+
+    <section id="finaleBlock" class="finale-block" aria-label="Pelin için final mesajı" hidden>
+      <span class="finale-eyebrow">Sonsuza Dek · Yalnızca Sana</span>
+      <h1 class="finale-title">Seni Çok Seviyorum</h1>
+      <div class="pelin-name">Pelin</div>
+      <div class="finale-ornament" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+      <p class="finale-sub">“İyi ki varsın, iyi ki benimsin.”</p>
+      <div class="finale-actions">
+        <button id="openLetterBtn" class="cta-hairline cta-primary-rose" type="button">Mektubu Oku</button>
+        <button id="saveCardBtn" class="cta-hairline cta-secondary" type="button">Hatırayı Kaydet</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="whisperLayer" class="whisper-layer" aria-hidden="true"></div>
+
+  <!-- Zone 4: 6 Ultra-Thin Luxury Story Progress Bars -->
+  <nav class="story-progress" aria-label="Sahne ilerleyişi">
+    <button class="progress-hit" type="button" data-chapter="0" data-visited="true" aria-current="step" aria-label="1. Sahne"><span class="progress-bar"></span></button>
+    <button class="progress-hit" type="button" data-chapter="1" data-visited="false" aria-label="2. Sahne"><span class="progress-bar"></span></button>
+    <button class="progress-hit" type="button" data-chapter="2" data-visited="false" aria-label="3. Sahne"><span class="progress-bar"></span></button>
+    <button class="progress-hit" type="button" data-chapter="3" data-visited="false" aria-label="4. Sahne"><span class="progress-bar"></span></button>
+    <button class="progress-hit" type="button" data-chapter="4" data-visited="false" aria-label="5. Sahne"><span class="progress-bar"></span></button>
+    <button class="progress-hit" type="button" data-chapter="5" data-visited="false" aria-label="6. Sahne"><span class="progress-bar"></span></button>
+  </nav>
+
+  <!-- Love Letter Modal -->
+  <div id="letterOverlay" class="letter-overlay" role="dialog" aria-modal="true" aria-labelledby="letterHeading" hidden>
+    <div class="letter-card">
+      <svg class="letter-crest" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <path
+          d="M24 41C24 41 7 29.8 7 17.6C7 11.9 11.4 7.5 16.9 7.5C20.2 7.5 22.7 9.2 24 11.6C25.3 9.2 27.8 7.5 31.1 7.5C36.6 7.5 41 11.9 41 17.6C41 29.8 24 41 24 41Z"
+          stroke="url(#crestGrad)"
+          stroke-width="1.6"
+          fill="rgba(232,156,164,0.14)"
+        />
+        <circle cx="24" cy="21" r="2.2" fill="#fde8c8" />
+        <defs>
+          <linearGradient id="crestGrad" x1="7" y1="7" x2="41" y2="41" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#fde8c8" />
+            <stop offset="0.55" stop-color="#e89ca4" />
+            <stop offset="1" stop-color="#f6d39c" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <h2 id="letterHeading" class="letter-salutation">Canım Pelin,</h2>
+
+      <div class="letter-body">
+        <p>
+          Bazen kelimeler içimdeki hissin yanında çok sessiz kalıyor. Seninle geçen her gün,
+          sıradan bir anı bile ömür boyu saklanacak kıymetli bir hatıraya dönüştürüyor.
+        </p>
+        <p>
+          Gülüşünle aydınlanan her sabahı, varlığınla huzur bulan her geceyi ve kalbime
+          koyduğun o eşsiz sıcaklığı dünyanın hiçbir hazinesine değişmem.
+        </p>
+        <p>
+          İyi ki hayatımdasın, iyi ki kalbimin en güzel köşesi hep senin adını taşıyor.
+          Bugün de, yarın da, her zaman… seni çok seviyorum.
+        </p>
+      </div>
+
+      <div class="letter-signature">Her daim seninle ✦</div>
+      <button id="closeLetterBtn" class="modal-close" type="button">Kapat</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+    import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+    /* ------------------------------------------------------------------
+     * 1. DOM, Chapters & Accessible Entry/Exit Helpers
+     * ------------------------------------------------------------------ */
+    const canvas = document.getElementById("stageCanvas");
+    const chapterCounter = document.getElementById("chapterCounter");
+    const narrativeBlock = document.getElementById("narrativeBlock");
+    const narrativeKicker = document.getElementById("narrativeKicker");
+    const narrativeLine = document.getElementById("narrativeLine");
+    const advanceBtn = document.getElementById("advanceBtn");
+    const finaleBlock = document.getElementById("finaleBlock");
+    const whisperLayer = document.getElementById("whisperLayer");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const pauseIcon = document.getElementById("pauseIcon");
+    const playIcon = document.getElementById("playIcon");
+    const soundBtn = document.getElementById("soundBtn");
+    const soundOnIcon = document.getElementById("soundOnIcon");
+    const soundOffIcon = document.getElementById("soundOffIcon");
+    const openLetterBtn = document.getElementById("openLetterBtn");
+    const saveCardBtn = document.getElementById("saveCardBtn");
+    const closeLetterBtn = document.getElementById("closeLetterBtn");
+    const letterOverlay = document.getElementById("letterOverlay");
+    const progressButtons = Array.from(document.querySelectorAll("[data-chapter]"));
+
+    const SCENES_COPY = [
+      {
+        counter: "01 / 06",
+        kicker: "Bölüm I",
+        line: "Sana sakladığım bir dünya var.",
+        cta: "Dokun ve Aç"
+      },
+      {
+        counter: "02 / 06",
+        kicker: "Bölüm II",
+        line: "Milyarlarca yıldızın içinde, gözlerim hep tek bir ışığı aradı.",
+        cta: "Devam Et"
+      },
+      {
+        counter: "03 / 06",
+        kicker: "Bölüm III",
+        line: "O ışık hep senin adındı.",
+        cta: "Devam Et"
+      },
+      {
+        counter: "04 / 06",
+        kicker: "Bölüm IV",
+        line: "Seninle sıradan bir an bile, ömür boyu saklanacak bir mucizeye dönüşüyor.",
+        cta: "Devam Et"
+      },
+      {
+        counter: "05 / 06",
+        kicker: "Bölüm V",
+        line: "Zaman geçse de, değişmeyecek tek bir gerçek var…",
+        cta: "Son Dokunuş"
+      },
+      {
+        counter: "06 / 06",
+        kicker: "Bölüm VI",
+        line: "Seni Çok Seviyorum, Pelin",
+        cta: ""
+      }
+    ];
+
+    const WHISPERS = [
+      "İyi ki sen",
+      "Mucizem",
+      "Gülüşün",
+      "Sonsuzum",
+      "Canım Pelin",
+      "Kalbimin sahibi"
+    ];
+
+    let supportsDisplayTransition;
+    function canTransitionDisplay() {
+      if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+      if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) {
+        return false;
+      }
+      const probe = document.createElement("div");
+      probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+      document.body.appendChild(probe);
+      getComputedStyle(probe).display;
+      probe.style.display = "none";
+      supportsDisplayTransition = getComputedStyle(probe).display === "block";
+      probe.remove();
+      return supportsDisplayTransition;
+    }
+
+    async function hideElement(el) {
+      if (el.hidden) return;
+      if (canTransitionDisplay()) {
+        el.hidden = true;
+      } else {
+        el.setAttribute("data-closing", "");
+      }
+      const animations = typeof el.getAnimations === "function" ? el.getAnimations() : [];
+      if (animations.length > 0) {
+        await Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 900))
+        ]);
+      }
+      if (el.hasAttribute("data-closing")) {
+        el.removeAttribute("data-closing");
+        el.hidden = true;
+      }
+    }
+
+    function showElement(el) {
+      el.removeAttribute("data-closing");
+      el.hidden = false;
+    }
+
+    const reducedMotionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let prefersReducedMotion = reducedMotionMQ.matches;
+    reducedMotionMQ.addEventListener("change", (e) => {
+      prefersReducedMotion = e.matches;
+    });
+
+    const appState = {
+      chapter: 0,
+      paused: false,
+      soundEnabled: false,
+      userActivatedAudio: false,
+      whisperIdx: 0,
+      yaw: 0,
+      pitch: 0.14,
+      targetYaw: 0,
+      targetPitch: 0.14,
+      zoomFactor: 1.0,
+      targetZoomFactor: 1.0,
+      roseBloom: 0.0,
+      roseElapsed: 0.0
+    };
+
+    /* ------------------------------------------------------------------
+     * 2. Web Audio API — Celestial Harp & Stereo Chimes
+     * ------------------------------------------------------------------ */
+    const SoundEngine = (() => {
+      let ctx = null;
+      let master = null;
+      let delay = null;
+
+      function ensureContext() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+          master = ctx.createGain();
+          master.gain.value = 0.22;
+
+          delay = ctx.createDelay(1.0);
+          delay.delayTime.value = 0.27;
+          const fb = ctx.createGain();
+          fb.gain.value = 0.34;
+          const lpf = ctx.createBiquadFilter();
+          lpf.type = "lowpass";
+          lpf.frequency.value = 2100;
+
+          delay.connect(lpf);
+          lpf.connect(fb);
+          fb.connect(delay);
+          lpf.connect(master);
+          master.connect(ctx.destination);
+        }
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function playTone(freq, offset, dur, gainVal, pan = 0) {
+        if (!appState.soundEnabled) return;
+        const ac = ensureContext();
+        if (!ac) return;
+        const t = ac.currentTime + offset;
+        const osc = ac.createOscillator();
+        const overtone = ac.createOscillator();
+        const overGain = ac.createGain();
+        const env = ac.createGain();
+        const panner = ac.createStereoPanner ? ac.createStereoPanner() : null;
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t);
+        overtone.type = "triangle";
+        overtone.frequency.setValueAtTime(freq * 2.0, t);
+        overGain.gain.setValueAtTime(0.14, t);
+
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(gainVal, t + 0.022);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+        osc.connect(env);
+        overtone.connect(overGain);
+        overGain.connect(env);
+
+        if (panner) {
+          panner.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan)), t);
+          env.connect(panner);
+          panner.connect(master);
+          panner.connect(delay);
+        } else {
+          env.connect(master);
+          env.connect(delay);
+        }
+
+        osc.start(t);
+        overtone.start(t);
+        osc.stop(t + dur + 0.04);
+        overtone.stop(t + dur + 0.04);
+      }
+
+      const CHORDS = [
+        [261.63, 349.23, 523.25],
+        [174.61, 220.00, 261.63, 329.63, 440.00],
+        [146.83, 220.00, 261.63, 329.63, 440.00, 523.25],
+        [116.54, 174.61, 220.00, 261.63, 349.23, 523.25],
+        [130.81, 196.00, 293.66, 349.23, 440.00, 587.33],
+        [87.31, 174.61, 261.63, 329.63, 392.00, 440.00, 523.25, 659.25]
+      ];
+
+      function playChapterChord(idx) {
+        if (!appState.soundEnabled) return;
+        const notes = CHORDS[idx] || CHORDS[0];
+        notes.forEach((f, i) => {
+          const pan = notes.length > 1 ? ((i / (notes.length - 1)) - 0.5) * 0.8 : 0;
+          playTone(f, i * 0.068, 2.2 - i * 0.06, idx === 5 ? 0.1 : 0.085, pan);
+        });
+      }
+
+      function playChime(ndcX = 0) {
+        if (!appState.soundEnabled) return;
+        const pent = [349.23, 392.00, 440.00, 523.25, 587.33, 698.46, 783.99, 880.00];
+        const f = pent[Math.floor(Math.random() * pent.length)];
+        playTone(f, 0, 1.15, 0.08, ndcX * 0.7);
+        playTone(f * 1.5, 0.05, 0.85, 0.04, ndcX * 0.7);
+      }
+
+      function syncMute() {
+        if (master && ctx) {
+          master.gain.setTargetAtTime(appState.soundEnabled ? 0.22 : 0.0, ctx.currentTime, 0.05);
+        }
+      }
+
+      return { ensureContext, playChapterChord, playChime, syncMute };
+    })();
+
+    /* ------------------------------------------------------------------
+     * 3. Three.js 0.170.0 PBR Studio + RoomEnvironment + UnrealBloomPass
+     * ------------------------------------------------------------------ */
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance"
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050308);
+    scene.fog = new THREE.FogExp2(0x08030e, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 60);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    // 3-Point Luxury Studio Lighting
+    const keyLight = new THREE.DirectionalLight(0xffe6c2, 2.6);
+    keyLight.position.set(4, 6, 5);
+    scene.add(keyLight);
+
+    const roseRimLight = new THREE.PointLight(0xff8fa3, 4.2, 16);
+    roseRimLight.position.set(-4, 2, -3);
+    scene.add(roseRimLight);
+
+    const rubyCoreLight = new THREE.PointLight(0xff2e63, 3.0, 9);
+    rubyCoreLight.position.set(0, 0, 1.5);
+    scene.add(rubyCoreLight);
+
+    // Post-Processing: EffectComposer + UnrealBloomPass
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.48,
+      0.62,
+      0.66
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    // Soft Glowing Bokeh Sprite Texture
+    function createSparkleTexture() {
+      const c = document.createElement("canvas");
+      c.width = 96;
+      c.height = 96;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+      g.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
+      g.addColorStop(0.18, "rgba(255, 240, 215, 0.85)");
+      g.addColorStop(0.45, "rgba(246, 200, 165, 0.24)");
+      g.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 96, 96);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const sparkleTex = createSparkleTexture();
+
+    // Shared Haute-Joaillerie PBR Materials
+    const rubyCrystalMat = new THREE.MeshPhysicalMaterial({
+      color: 0xb80d3d,
+      emissive: 0x3b0416,
+      emissiveIntensity: 0.45,
+      metalness: 0.08,
+      roughness: 0.05,
+      transmission: 0.72,
+      thickness: 1.3,
+      ior: 1.56,
+      iridescence: 0.85,
+      iridescenceIOR: 1.3,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.6
+    });
+
+    const goldMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf6d39c,
+      metalness: 0.96,
+      roughness: 0.14,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.65
+    });
+
+    const rosePetalMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd93860,
+      emissive: 0x3a0717,
+      emissiveIntensity: 0.32,
+      metalness: 0.05,
+      roughness: 0.14,
+      transmission: 0.45,
+      thickness: 0.6,
+      ior: 1.45,
+      iridescence: 0.65,
+      clearcoat: 0.9,
+      side: THREE.DoubleSide,
+      envMapIntensity: 1.4
+    });
+
+    const warmCoreMat = new THREE.MeshStandardMaterial({
+      color: 0xffd599,
+      emissive: 0xffb36b,
+      emissiveIntensity: 2.1,
+      roughness: 0.2
+    });
+
+    const diamondMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      emissive: 0xfff3de,
+      emissiveIntensity: 0.35,
+      metalness: 0.05,
+      roughness: 0.02,
+      transmission: 0.94,
+      thickness: 1.0,
+      ior: 2.4,
+      iridescence: 1.0,
+      clearcoat: 1.0,
+      envMapIntensity: 2.2
+    });
+
+    // Quiet Deep Cosmos Backdrop Stars (850 low-alpha stars)
+    (() => {
+      const count = 850;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const cA = new THREE.Color(0xfde8c8);
+      const cB = new THREE.Color(0xf3b6bd);
+      for (let i = 0; i < count; i++) {
+        const r = 9 + Math.random() * 18;
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+        pos[i * 3 + 1] = r * Math.cos(ph);
+        pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th) - 4;
+        const c = Math.random() < 0.6 ? cA : cB;
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      const m = new THREE.PointsMaterial({
+        size: 0.11,
+        map: sparkleTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      scene.add(new THREE.Points(g, m));
+    })();
+
+    /* ------------------------------------------------------------------
+     * 4. Six Distinct 3D Centerpiece Groups (Zero Overlap!)
+     * ------------------------------------------------------------------ */
+    const sceneGroups = [];
+
+    // --- SCENE I: Mühürlü Kristal (Faceted Ruby Octahedron + Gold Core + Filigree Cage) ---
+    const scene1Group = new THREE.Group();
+    const s1Crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.76, 1), rubyCrystalMat);
+    const s1Core = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 32), warmCoreMat);
+    const s1Cage = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.04, 0)),
+      new THREE.LineBasicMaterial({ color: 0xf6d39c, transparent: true, opacity: 0.55 })
+    );
+    const s1HaloRing = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.014, 16, 96), goldMat);
+    s1HaloRing.rotation.x = 1.15;
+
+    const s1Satellites = [];
+    for (let i = 0; i < 3; i++) {
+      const sat = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), goldMat);
+      s1Satellites.push(sat);
+      scene1Group.add(sat);
+    }
+    scene1Group.add(s1Crystal, s1Core, s1Cage, s1HaloRing);
+    scene.add(scene1Group);
+    sceneGroups.push(scene1Group);
+
+    // --- SCENE II: Altın Galaksi (3-Arm Tilted Spiral Galaxy + 24K Gold Pearl) ---
+    const scene2Group = new THREE.Group();
+    const s2Pearl = new THREE.Mesh(new THREE.SphereGeometry(0.30, 48, 48), goldMat);
+    const s2InnerRing = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.008, 12, 96), goldMat);
+    s2InnerRing.rotation.x = 1.25;
+    scene2Group.add(s2Pearl, s2InnerRing);
+
+    (() => {
+      const count = 4200;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const goldC = new THREE.Color(0xf6d39c);
+      const roseC = new THREE.Color(0xe89ca4);
+      const pearlC = new THREE.Color(0xfff5e8);
+
+      for (let i = 0; i < count; i++) {
+        const arm = i % 3;
+        const u = Math.pow(Math.random(), 0.75);
+        const r = 0.38 + u * 1.12;
+        const angle = u * 4.4 + arm * ((Math.PI * 2) / 3) + (Math.random() - 0.5) * 0.42;
+        const spreadY = (Math.random() - 0.5) * 0.18 * (1.1 - u * 0.6);
+
+        const gx = Math.cos(angle) * r;
+        const gy = spreadY;
+        const gz = Math.sin(angle) * r;
+
+        // Tilt cleanly so mobile & desktop see full spiral face
+        pos[i * 3] = gx;
+        pos[i * 3 + 1] = gy * 0.72 - gz * 0.68;
+        pos[i * 3 + 2] = gy * 0.68 + gz * 0.72;
+
+        const c = u < 0.25 ? pearlC : (Math.random() < 0.58 ? goldC : roseC);
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      const m = new THREE.PointsMaterial({
+        size: 0.052,
+        map: sparkleTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.52,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      scene2Group.add(new THREE.Points(g, m));
+    })();
+    scene.add(scene2Group);
+    sceneGroups.push(scene2Group);
+
+    // --- SCENE III: 3B Yıldızlardan "PELİN" Calligraphy + Constellation Lines ---
+    const scene3Group = new THREE.Group();
+    let s3PointsObj = null;
+    let s3LinesObj = null;
+
+    function buildPelinCalligraphy() {
+      if (s3PointsObj) { scene3Group.remove(s3PointsObj); s3PointsObj.geometry.dispose(); }
+      if (s3LinesObj) { scene3Group.remove(s3LinesObj); s3LinesObj.geometry.dispose(); }
+
+      const off = document.createElement("canvas");
+      off.width = 1280;
+      off.height = 360;
+      const ctx = off.getContext("2d");
+      ctx.clearRect(0, 0, off.width, off.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = 'italic 600 218px "Cormorant Garamond", "Bodoni MT", Georgia, serif';
+      ctx.fillText("P E L İ N", off.width * 0.5, off.height * 0.54);
+
+      const img = ctx.getImageData(0, 0, off.width, off.height).data;
+      const samples = [];
+      for (let y = 0; y < off.height; y += 3) {
+        for (let x = 0; x < off.width; x += 3) {
+          if (img[(y * off.width + x) * 4 + 3] > 80) {
+            samples.push([
+              ((x / off.width) - 0.5) * 3.15,
+              (0.5 - (y / off.height)) * 0.96
+            ]);
+          }
+        }
+      }
+
+      const count = 4000;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const goldC = new THREE.Color(0xfde8c8);
+      const roseC = new THREE.Color(0xf3b6bd);
+      const anchors = [];
+
+      for (let i = 0; i < count; i++) {
+        let px = 0, py = 0, pz = 0;
+        if (samples.length > 0 && i < 3650) {
+          const s = samples[Math.floor(Math.random() * samples.length)];
+          px = s[0] + (Math.random() - 0.5) * 0.018;
+          py = s[1] + (Math.random() - 0.5) * 0.018;
+          pz = (Math.random() - 0.5) * 0.18 + Math.sin(px * 1.4) * 0.06;
+          if (i % 140 === 0) anchors.push(new THREE.Vector3(px, py, pz));
+        } else {
+          const r = 1.6 + Math.random() * 1.1;
+          const a = Math.random() * Math.PI * 2;
+          px = Math.cos(a) * r * 1.15;
+          py = Math.sin(a) * r * 0.45;
+          pz = (Math.random() - 0.5) * 0.8 - 0.3;
+        }
+        pos[i * 3] = px; pos[i * 3 + 1] = py; pos[i * 3 + 2] = pz;
+        const c = Math.random() < 0.7 ? goldC : roseC;
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      const m = new THREE.PointsMaterial({
+        size: 0.048,
+        map: sparkleTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      s3PointsObj = new THREE.Points(g, m);
+      scene3Group.add(s3PointsObj);
+
+      // Subtle constellation lines connecting nearest anchor pairs
+      const lineVerts = [];
+      for (let i = 0; i < anchors.length; i++) {
+        for (let j = i + 1; j < anchors.length; j++) {
+          const d = anchors[i].distanceTo(anchors[j]);
+          if (d > 0.18 && d < 0.55) {
+            lineVerts.push(anchors[i].x, anchors[i].y, anchors[i].z, anchors[j].x, anchors[j].y, anchors[j].z);
+          }
+        }
+      }
+      if (lineVerts.length > 0) {
+        const lg = new THREE.BufferGeometry();
+        lg.setAttribute("position", new THREE.Float32BufferAttribute(lineVerts, 3));
+        s3LinesObj = new THREE.LineSegments(
+          lg,
+          new THREE.LineBasicMaterial({ color: 0xf6d39c, transparent: true, opacity: 0.16 })
+        );
+        scene3Group.add(s3LinesObj);
+      }
+    }
+
+    buildPelinCalligraphy();
+    if (document.fonts && document.fonts.ready) {
+      Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 450))]).then(buildPelinCalligraphy);
+    }
+    scene.add(scene3Group);
+    sceneGroups.push(scene3Group);
+
+    // --- SCENE IV: Açan 3B Kristal Gül (36 Fibonacci Phyllotaxis Sculpted Crystal Petals) ---
+    const scene4Group = new THREE.Group();
+    const s4RoseHolder = new THREE.Group();
+    s4RoseHolder.rotation.x = 0.52;
+    scene4Group.add(s4RoseHolder);
+
+    const s4Stamen = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 24), warmCoreMat);
+    s4RoseHolder.add(s4Stamen);
+
+    function createRosePetalGeometry() {
+      const segU = 12, segV = 16;
+      const verts = [];
+      const indices = [];
+      for (let j = 0; j <= segV; j++) {
+        const v = j / segV; // 0 (base) -> 1 (tip)
+        const width = Math.sin(v * Math.PI * 0.88) * (0.24 + 0.18 * v);
+        for (let i = 0; i <= segU; i++) {
+          const u = (i / segU) * 2 - 1; // -1 .. +1
+          const x = u * width;
+          const y = v * 0.68;
+          // Concave cup + delicate outward curled upper lip
+          const cupZ = -0.14 * (1 - u * u) * Math.sin(v * Math.PI) + 0.08 * Math.pow(v, 3);
+          verts.push(x, y, cupZ);
+        }
+      }
+      for (let j = 0; j < segV; j++) {
+        for (let i = 0; i < segU; i++) {
+          const a = j * (segU + 1) + i;
+          const b = a + 1;
+          const c = (j + 1) * (segU + 1) + i;
+          const d = c + 1;
+          indices.push(a, b, c, b, d, c);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      return g;
+    }
+
+    const petalGeo = createRosePetalGeometry();
+    const s4Petals = [];
+    const GOLDEN_ANGLE = 137.508 * (Math.PI / 180);
+    for (let i = 0; i < 36; i++) {
+      const t = i / 35;
+      const pivot = new THREE.Group();
+      pivot.rotation.y = i * GOLDEN_ANGLE;
+
+      const mesh = new THREE.Mesh(petalGeo, rosePetalMat);
+      const sc = 0.42 + t * 0.72;
+      mesh.scale.set(sc, sc, sc);
+      mesh.position.set(0, -0.08, 0.06 + t * 0.16);
+      pivot.add(mesh);
+
+      s4RoseHolder.add(pivot);
+      s4Petals.push({ mesh, t });
+    }
+    scene.add(scene4Group);
+    sceneGroups.push(scene4Group);
+
+    // --- SCENE V: 3B 24K Altın Sonsuzluk (Lemniscate TubeGeometry + Racing Diamond Orbs) ---
+    const scene5Group = new THREE.Group();
+    class InfinityCurve extends THREE.Curve {
+      getPoint(t, optionalTarget = new THREE.Vector3()) {
+        const a = t * Math.PI * 2;
+        const denom = 1 + Math.sin(a) * Math.sin(a);
+        const x = (1.18 * Math.cos(a)) / denom;
+        const y = (0.98 * Math.sin(a) * Math.cos(a)) / denom;
+        const z = 0.24 * Math.sin(a);
+        return optionalTarget.set(x, y, z);
+      }
+    }
+    const infCurve = new InfinityCurve();
+    const infTube = new THREE.Mesh(new THREE.TubeGeometry(infCurve, 180, 0.082, 24, true), goldMat);
+    const s5OrbA = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 24), warmCoreMat);
+    const s5OrbB = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 24), warmCoreMat);
+    scene5Group.add(infTube, s5OrbA, s5OrbB);
+    scene.add(scene5Group);
+    sceneGroups.push(scene5Group);
+
+    // --- SCENE VI: 7-Layer Royal Cartier/Tiffany Heart Sanctuary ---
+    const scene6Group = new THREE.Group();
+    function createHeartShape2D() {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, -0.78);
+      shape.bezierCurveTo(0.18, -0.62, 0.92, -0.18, 0.92, 0.34);
+      shape.bezierCurveTo(0.92, 0.74, 0.44, 0.92, 0, 0.48);
+      shape.bezierCurveTo(-0.44, 0.92, -0.92, 0.74, -0.92, 0.34);
+      shape.bezierCurveTo(-0.92, -0.18, -0.18, -0.62, 0, -0.78);
+      return shape;
+    }
+
+    function createCrystalHeartGeometry() {
+      const g = new THREE.ExtrudeGeometry(createHeartShape2D(), {
+        depth: 0.22,
+        bevelEnabled: true,
+        bevelSegments: 20,
+        steps: 2,
+        bevelSize: 0.24,
+        bevelThickness: 0.26,
+        curveSegments: 64
+      });
+      g.computeBoundingBox();
+      const origCenter = g.boundingBox.getCenter(new THREE.Vector3());
+      g.center();
+      g.computeVertexNormals();
+      g.userData.origCenter = origCenter;
+      return g;
+    }
+
+    function createHeartGoldBezelGeometry(origCenter) {
+      const pts2d = createHeartShape2D().getSpacedPoints(140);
+      const n = pts2d.length - 1;
+      const rimPts = [];
+      for (let i = 0; i < n; i++) {
+        const prev = pts2d[(i - 1 + n) % n];
+        const next = pts2d[(i + 1) % n];
+        const tx = next.x - prev.x;
+        const ty = next.y - prev.y;
+        const len = Math.hypot(tx, ty) || 1;
+        let nx = ty / len;
+        let ny = -tx / len;
+        const rx = pts2d[i].x - origCenter.x;
+        const ry = pts2d[i].y - origCenter.y;
+        if (nx * rx + ny * ry < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        rimPts.push(new THREE.Vector3(rx + nx * 0.245, ry + ny * 0.245, 0));
+      }
+      const rimCurve = new THREE.CatmullRomCurve3(rimPts, true);
+      return new THREE.TubeGeometry(rimCurve, 140, 0.032, 18, true);
+    }
+
+    // Layer 1 & 2: Royal Medallion (Ruby Crystal Heart + Molten Core + 24K Gold Bezel + Diamond Solitaire)
+    const s6Medallion = new THREE.Group();
+    const s6HeartGeo = createCrystalHeartGeometry();
+    const s6Heart = new THREE.Mesh(s6HeartGeo, rubyCrystalMat);
+    s6Heart.scale.setScalar(0.86);
+    const s6Core = new THREE.Mesh(s6HeartGeo, warmCoreMat);
+    s6Core.scale.setScalar(0.30);
+    const s6GoldRim = new THREE.Mesh(createHeartGoldBezelGeometry(s6HeartGeo.userData.origCenter), goldMat);
+    s6GoldRim.scale.setScalar(0.86);
+
+    const s6SolitaireGroup = new THREE.Group();
+    s6SolitaireGroup.position.set(0, 0.67, 0);
+    const s6Solitaire = new THREE.Mesh(new THREE.OctahedronGeometry(0.115, 0), diamondMat);
+    const s6Collet = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.015, 12, 32), goldMat);
+    s6Collet.rotation.x = Math.PI * 0.5;
+    s6Collet.position.y = -0.04;
+    s6SolitaireGroup.add(s6Solitaire, s6Collet);
+    s6Medallion.add(s6Heart, s6Core, s6GoldRim, s6SolitaireGroup);
+
+    // Layer 3: Dual Counter-Rotating 24K Gold Equatorial Astrolabe Crowns
+    const s6CrownA = new THREE.Group();
+    s6CrownA.rotation.set(1.28, 0, 0.16);
+    s6CrownA.add(new THREE.Mesh(new THREE.TorusGeometry(1.26, 0.015, 16, 128), goldMat));
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const dStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), diamondMat);
+      dStar.position.set(Math.cos(a) * 1.26, Math.sin(a) * 1.26, 0);
+      s6CrownA.add(dStar);
+    }
+
+    const s6CrownB = new THREE.Group();
+    s6CrownB.rotation.set(1.12, 0, -0.22);
+    s6CrownB.add(new THREE.Mesh(new THREE.TorusGeometry(1.50, 0.010, 16, 128), goldMat));
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.52;
+      const gStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.034, 0), warmCoreMat);
+      gStar.position.set(Math.cos(a) * 1.50, Math.sin(a) * 1.50, 0);
+      s6CrownB.add(gStar);
+    }
+
+    // Layer 4: 18 Floating Orbiting 3D Ruby-Glass Rose Petals
+    const s6Petals = [];
+    for (let i = 0; i < 18; i++) {
+      const pMesh = new THREE.Mesh(petalGeo, rosePetalMat);
+      const sc = 0.24 + Math.random() * 0.14;
+      pMesh.scale.set(sc, sc, sc);
+      const angle = (i / 18) * Math.PI * 2 + Math.random() * 0.3;
+      const radius = 1.05 + Math.random() * 0.80;
+      const y = -0.55 + Math.random() * 1.23;
+      pMesh.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+      pMesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+      scene6Group.add(pMesh);
+      s6Petals.push({
+        mesh: pMesh,
+        angle,
+        radius,
+        y,
+        speed: 0.16 + Math.random() * 0.14,
+        riseSpeed: 0.06 + Math.random() * 0.06,
+        spinX: (Math.random() - 0.5) * 0.5,
+        spinY: (Math.random() - 0.5) * 0.6
+      });
+    }
+
+    // Layer 5: 3,200-Star 3D Champagne-Gold Heart Aura & Equatorial Double-Helix Ribbons
+    const s6StarCount = 3200;
+    const s6StarPos = new Float32Array(s6StarCount * 3);
+    const s6StarCol = new Float32Array(s6StarCount * 3);
+    const s6GoldC = new THREE.Color(0xfde8c8);
+    const s6RoseC = new THREE.Color(0xf3b6bd);
+    const s6PearlC = new THREE.Color(0xfff8f3);
+
+    for (let i = 0; i < s6StarCount; i++) {
+      let x = 0, y = 0, z = 0;
+      if (i < 1800) {
+        const u = Math.random() * Math.PI * 2;
+        const s = Math.sin(u);
+        const hx = (16 * s * s * s) / 16;
+        const hy = (13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u) + 1.5) / 16;
+        const sc = 1.58 + (Math.random() - 0.5) * 0.28;
+        x = hx * sc;
+        y = hy * sc;
+        z = (Math.random() - 0.5) * 0.45 - 0.2;
+      } else {
+        const strand = i % 2 === 0 ? 1 : -1;
+        const t = Math.random() * Math.PI * 2;
+        const rad = 1.32 + Math.sin(t * 3) * 0.16 + (Math.random() - 0.5) * 0.12;
+        const rx = Math.cos(t) * rad;
+        const ry = Math.sin(t * 2) * 0.16 * strand + (Math.random() - 0.5) * 0.08;
+        const rz = Math.sin(t) * rad;
+        // Tilt gently into equatorial plane
+        x = rx;
+        y = ry * 0.92 - rz * 0.34;
+        z = ry * 0.34 + rz * 0.92;
+      }
+      s6StarPos[i * 3] = x;
+      s6StarPos[i * 3 + 1] = y;
+      s6StarPos[i * 3 + 2] = z;
+      const roll = Math.random();
+      const c = roll < 0.52 ? s6GoldC : (roll < 0.85 ? s6RoseC : s6PearlC);
+      s6StarCol[i * 3] = c.r; s6StarCol[i * 3 + 1] = c.g; s6StarCol[i * 3 + 2] = c.b;
+    }
+    const s6StarGeo = new THREE.BufferGeometry();
+    s6StarGeo.setAttribute("position", new THREE.BufferAttribute(s6StarPos, 3));
+    s6StarGeo.setAttribute("color", new THREE.BufferAttribute(s6StarCol, 3));
+    const s6RibbonStars = new THREE.Points(
+      s6StarGeo,
+      new THREE.PointsMaterial({
+        size: 0.052,
+        map: sparkleTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.56,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+
+    // Layer 6: Soft Volumetric Ruby-Gold Studio Glow Sprite
+    function createVolumetricGlowTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      g.addColorStop(0.0, "rgba(255, 72, 120, 0.95)");
+      g.addColorStop(0.28, "rgba(246, 211, 156, 0.45)");
+      g.addColorStop(0.65, "rgba(168, 24, 67, 0.14)");
+      g.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    const s6GlowSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createVolumetricGlowTexture(),
+        transparent: true,
+        opacity: 0.34,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    s6GlowSprite.scale.set(4.5, 4.5, 1);
+    s6GlowSprite.position.set(0, 0, -0.7);
+
+    // Layer 7: Periodic Upper-Sky Shooting Star (Comet + Trail)
+    const COMET_TRAIL = 18;
+    const cometPos = new Float32Array(COMET_TRAIL * 3);
+    const cometCol = new Float32Array(COMET_TRAIL * 3);
+    for (let i = 0; i < COMET_TRAIL; i++) {
+      const fade = 1 - i / COMET_TRAIL;
+      cometCol[i * 3] = 1.0 * fade;
+      cometCol[i * 3 + 1] = 0.90 * fade;
+      cometCol[i * 3 + 2] = 0.72 * fade;
+    }
+    const cometGeo = new THREE.BufferGeometry();
+    cometGeo.setAttribute("position", new THREE.BufferAttribute(cometPos, 3));
+    cometGeo.setAttribute("color", new THREE.BufferAttribute(cometCol, 3));
+    const s6Comet = new THREE.Points(
+      cometGeo,
+      new THREE.PointsMaterial({
+        size: 0.09,
+        map: sparkleTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    s6Comet.visible = false;
+
+    scene6Group.add(s6GlowSprite, s6Medallion, s6CrownA, s6CrownB, s6RibbonStars, s6Comet);
+    scene.add(scene6Group);
+    sceneGroups.push(scene6Group);
+
+    // Initialize group scales (only Scene I active at start)
+    sceneGroups.forEach((grp, idx) => {
+      grp.scale.setScalar(idx === 0 ? 1 : 0.0001);
+      grp.visible = idx === 0;
+    });
+
+    /* ------------------------------------------------------------------
+     * 5. Interactive 3D Champagne-Gold Twin-Ring Firework Burst Pool (900 Particles)
+     * ------------------------------------------------------------------ */
+    const BURST_MAX = 900;
+    const bPos = new Float32Array(BURST_MAX * 3);
+    const bVel = new Float32Array(BURST_MAX * 3);
+    const bLife = new Float32Array(BURST_MAX);
+    const bCol = new Float32Array(BURST_MAX * 3);
+    let bCursor = 0;
+
+    const burstGeo = new THREE.BufferGeometry();
+    burstGeo.setAttribute("position", new THREE.BufferAttribute(bPos, 3));
+    burstGeo.setAttribute("color", new THREE.BufferAttribute(bCol, 3));
+    const burstPoints = new THREE.Points(
+      burstGeo,
+      new THREE.PointsMaterial({
+        size: 0.14,
+        map: sparkleTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    scene.add(burstPoints);
+
+    function spawnBurst(origin, count = 85, power = 2.0) {
+      const cGold = new THREE.Color(0xfde8c8);
+      const cRose = new THREE.Color(0xf3b6bd);
+      for (let i = 0; i < count; i++) {
+        const idx = bCursor;
+        bCursor = (bCursor + 1) % BURST_MAX;
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.acos(2 * Math.random() - 1);
+        const sp = (0.6 + Math.random() * 1.4) * power;
+        bPos[idx * 3] = origin.x;
+        bPos[idx * 3 + 1] = origin.y;
+        bPos[idx * 3 + 2] = origin.z;
+        bVel[idx * 3] = Math.sin(ph) * Math.cos(th) * sp;
+        bVel[idx * 3 + 1] = Math.cos(ph) * sp * 0.9 + 0.55;
+        bVel[idx * 3 + 2] = Math.sin(ph) * Math.sin(th) * sp;
+        bLife[idx] = 1.0;
+        const c = Math.random() < 0.65 ? cGold : cRose;
+        bCol[idx * 3] = c.r; bCol[idx * 3 + 1] = c.g; bCol[idx * 3 + 2] = c.b;
+      }
+      burstGeo.attributes.position.needsUpdate = true;
+      burstGeo.attributes.color.needsUpdate = true;
+    }
+
+    function spawnTwinBurst(origin, power = 1.9) {
+      const cGold = new THREE.Color(0xfde8c8);
+      const cRose = new THREE.Color(0xf3b6bd);
+      // Inner golden sphere
+      for (let i = 0; i < 65; i++) {
+        const idx = bCursor;
+        bCursor = (bCursor + 1) % BURST_MAX;
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.acos(2 * Math.random() - 1);
+        const sp = (0.55 + Math.random() * 0.65) * power;
+        bPos[idx * 3] = origin.x;
+        bPos[idx * 3 + 1] = origin.y;
+        bPos[idx * 3 + 2] = origin.z;
+        bVel[idx * 3] = Math.sin(ph) * Math.cos(th) * sp;
+        bVel[idx * 3 + 1] = Math.cos(ph) * sp + 0.45;
+        bVel[idx * 3 + 2] = Math.sin(ph) * Math.sin(th) * sp;
+        bLife[idx] = 1.0;
+        bCol[idx * 3] = cGold.r; bCol[idx * 3 + 1] = cGold.g; bCol[idx * 3 + 2] = cGold.b;
+      }
+      // Outer rose-blush shimmer ring
+      for (let i = 0; i < 75; i++) {
+        const idx = bCursor;
+        bCursor = (bCursor + 1) % BURST_MAX;
+        const th = (i / 75) * Math.PI * 2 + (Math.random() - 0.5) * 0.1;
+        const sp = (1.35 + Math.random() * 0.35) * power;
+        bPos[idx * 3] = origin.x;
+        bPos[idx * 3 + 1] = origin.y;
+        bPos[idx * 3 + 2] = origin.z;
+        bVel[idx * 3] = Math.cos(th) * sp;
+        bVel[idx * 3 + 1] = Math.sin(th) * sp * 0.72 + 0.35;
+        bVel[idx * 3 + 2] = (Math.random() - 0.5) * 0.5;
+        bLife[idx] = 1.05;
+        bCol[idx * 3] = cRose.r; bCol[idx * 3 + 1] = cRose.g; bCol[idx * 3 + 2] = cRose.b;
+      }
+      burstGeo.attributes.position.needsUpdate = true;
+      burstGeo.attributes.color.needsUpdate = true;
+    }
+
+    /* ------------------------------------------------------------------
+     * 6. Keepsake 1080x1920 Poster Generator ("Hatırayı Kaydet")
+     * ------------------------------------------------------------------ */
+    function downloadKeepsakePoster() {
+      const c = document.createElement("canvas");
+      c.width = 1080;
+      c.height = 1920;
+      const ctx = c.getContext("2d");
+
+      const bg = ctx.createRadialGradient(540, 680, 60, 540, 960, 1280);
+      bg.addColorStop(0, "#2c0b22");
+      bg.addColorStop(0.45, "#120516");
+      bg.addColorStop(1, "#050308");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      // Double luxury hairline frame
+      ctx.strokeStyle = "rgba(246, 211, 156, 0.38)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(56, 56, 968, 1808);
+      ctx.strokeStyle = "rgba(246, 211, 156, 0.18)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(74, 74, 932, 1772);
+
+      // Subtle starfield
+      for (let i = 0; i < 260; i++) {
+        const x = Math.random() * 1080;
+        const y = Math.random() * 1920;
+        const r = 0.8 + Math.random() * 2.4;
+        ctx.fillStyle = `rgba(253, 232, 200, ${0.18 + Math.random() * 0.55})`;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Dual tilted golden orbital halo ellipses behind heart crest
+      ctx.save();
+      ctx.translate(540, 620);
+      ctx.strokeStyle = "rgba(246, 211, 156, 0.45)";
+      ctx.lineWidth = 2.5;
+      ctx.save();
+      ctx.rotate(-0.24);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 310, 96, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.rotate(0.28);
+      ctx.strokeStyle = "rgba(243, 182, 189, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 345, 112, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+
+      // Sculpted golden heart emblem + 24K rim + diamond solitaire star
+      ctx.save();
+      ctx.translate(540, 620);
+      ctx.scale(10.5, -10.5);
+      ctx.beginPath();
+      for (let u = 0; u <= Math.PI * 2 + 0.05; u += 0.04) {
+        const hx = 16 * Math.pow(Math.sin(u), 3);
+        const hy = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
+        if (u === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      const hg = ctx.createLinearGradient(-16, 16, 16, -16);
+      hg.addColorStop(0, "#fde8c8");
+      hg.addColorStop(0.5, "#e89ca4");
+      hg.addColorStop(1, "#a81843");
+      ctx.fillStyle = hg;
+      ctx.shadowColor = "rgba(232, 156, 164, 0.55)";
+      ctx.shadowBlur = 44;
+      ctx.fill();
+      ctx.lineWidth = 0.65;
+      ctx.strokeStyle = "#fde8c8";
+      ctx.stroke();
+      ctx.restore();
+
+      // Radiant diamond solitaire star at heart cleft
+      ctx.save();
+      ctx.translate(540, 560);
+      ctx.fillStyle = "#fff8f3";
+      ctx.shadowColor = "#fde8c8";
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.moveTo(0, -18); ctx.lineTo(5, -5); ctx.lineTo(18, 0); ctx.lineTo(5, 5);
+      ctx.lineTo(0, 18); ctx.lineTo(-5, 5); ctx.lineTo(-18, 0); ctx.lineTo(-5, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f6d39c";
+      ctx.font = '500 26px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText("P E L İ N   İ Ç İ N  ·  Ö M Ü R L Ü K   H A T I R A", 540, 990);
+
+      ctx.fillStyle = "#fff8f3";
+      ctx.font = '500 92px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("Seni Çok Seviyorum", 540, 1140);
+
+      const ng = ctx.createLinearGradient(320, 1200, 760, 1340);
+      ng.addColorStop(0, "#fff5e4");
+      ng.addColorStop(0.5, "#f3b6bd");
+      ng.addColorStop(1, "#fde8c8");
+      ctx.fillStyle = ng;
+      ctx.font = 'italic 600 156px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("Pelin", 540, 1300);
+
+      ctx.fillStyle = "rgba(255, 248, 243, 0.88)";
+      ctx.font = 'italic 400 42px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("“İyi ki varsın, iyi ki benimsin.”", 540, 1460);
+
+      const dateStr = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
+      ctx.fillStyle = "rgba(246, 211, 156, 0.65)";
+      ctx.font = '400 24px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`✦  ${dateStr}  ✦`, 540, 1740);
+
+      const url = c.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "pelin-hatira.png";
+      a.click();
+      SoundEngine.playChime(0);
+    }
+
+    /* ------------------------------------------------------------------
+     * 7. Chapter Navigation, Resize & Interactions
+     * ------------------------------------------------------------------ */
+    function handleResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / Math.max(1, h);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.setSize(w, h);
+    }
+    window.addEventListener("resize", handleResize);
+    handleResize();
+
+    function goToChapter(idx, withAudio = true) {
+      const next = Math.max(0, Math.min(SCENES_COPY.length - 1, idx));
+      const cfg = SCENES_COPY[next];
+
+      if (withAudio && !appState.userActivatedAudio) {
+        appState.userActivatedAudio = true;
+        appState.soundEnabled = true;
+        updateSoundBtnUI();
+        SoundEngine.ensureContext();
+        SoundEngine.syncMute();
+      }
+      if (withAudio && appState.soundEnabled) {
+        SoundEngine.playChapterChord(next);
+      }
+
+      if (next === 3) {
+        appState.roseBloom = 0.0;
+        appState.roseElapsed = 0.0;
+      }
+
+      if (next === 2 || next === 5) {
+        appState.targetYaw = Math.round(appState.yaw / (Math.PI * 2)) * (Math.PI * 2);
+        appState.targetPitch = 0.12;
+      }
+
+      appState.chapter = next;
+      chapterCounter.textContent = cfg.counter;
+
+      if (next === 5) {
+        if (!prefersReducedMotion) {
+          appState.zoomFactor = 1.24;
+          appState.targetZoomFactor = 0.96;
+        }
+        spawnTwinBurst(new THREE.Vector3(0, 0.45, 0), 2.15);
+        setTimeout(() => {
+          if (appState.chapter === 5) spawnTwinBurst(new THREE.Vector3(-1.05, 0.35, -0.2), 1.85);
+        }, 650);
+        setTimeout(() => {
+          if (appState.chapter === 5) spawnTwinBurst(new THREE.Vector3(1.05, 0.30, -0.2), 1.85);
+        }, 1300);
+      } else {
+        appState.targetZoomFactor = 1.0;
+        spawnBurst(new THREE.Vector3(0, 0, 0), 100, 1.7);
+      }
+
+      progressButtons.forEach((btn, i) => {
+        if (i <= next) btn.setAttribute("data-visited", "true");
+        if (i === next) btn.setAttribute("aria-current", "step");
+        else btn.removeAttribute("aria-current");
+      });
+
+      if (next < 5) {
+        hideElement(finaleBlock);
+        showElement(narrativeBlock);
+        narrativeLine.classList.add("is-swapping");
+        setTimeout(() => {
+          narrativeKicker.textContent = cfg.kicker;
+          narrativeLine.textContent = cfg.line;
+          advanceBtn.textContent = cfg.cta;
+          narrativeLine.classList.remove("is-swapping");
+        }, prefersReducedMotion ? 40 : 180);
+      } else {
+        hideElement(narrativeBlock);
+        showElement(finaleBlock);
+      }
+    }
+
+    function spawnFloatingWhisper(clientX, clientY) {
+      const el = document.createElement("span");
+      el.className = "floating-whisper";
+      el.textContent = WHISPERS[appState.whisperIdx % WHISPERS.length];
+      appState.whisperIdx++;
+      el.style.left = `${Math.max(70, Math.min(window.innerWidth - 70, clientX))}px`;
+      el.style.top = `${Math.max(70, Math.min(window.innerHeight * 0.54, clientY))}px`;
+      whisperLayer.appendChild(el);
+      setTimeout(() => el.remove(), prefersReducedMotion ? 900 : 2100);
+    }
+
+    function updatePauseBtnUI() {
+      const label = appState.paused ? "Animasyonu Başlat" : "Animasyonu Duraklat";
+      pauseBtn.setAttribute("aria-label", label);
+      pauseBtn.setAttribute("title", label);
+      pauseIcon.hidden = appState.paused;
+      playIcon.hidden = !appState.paused;
+      document.body.classList.toggle("is-paused", appState.paused);
+    }
+
+    function updateSoundBtnUI() {
+      const label = appState.soundEnabled ? "Sesi Kapat" : "Sesi Aç";
+      soundBtn.setAttribute("aria-label", label);
+      soundBtn.setAttribute("title", label);
+      soundOnIcon.hidden = !appState.soundEnabled;
+      soundOffIcon.hidden = appState.soundEnabled;
+    }
+
+    advanceBtn.addEventListener("click", () => {
+      if (appState.chapter < SCENES_COPY.length - 1) goToChapter(appState.chapter + 1, true);
+    });
+
+    progressButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.chapter);
+        if (!Number.isNaN(idx)) goToChapter(idx, true);
+      });
+    });
+
+    pauseBtn.addEventListener("click", () => {
+      appState.paused = !appState.paused;
+      updatePauseBtnUI();
+    });
+
+    soundBtn.addEventListener("click", () => {
+      appState.userActivatedAudio = true;
+      appState.soundEnabled = !appState.soundEnabled;
+      if (appState.soundEnabled) SoundEngine.ensureContext();
+      SoundEngine.syncMute();
+      updateSoundBtnUI();
+      if (appState.soundEnabled) SoundEngine.playChime(0);
+    });
+
+    saveCardBtn.addEventListener("click", downloadKeepsakePoster);
+
+    // Modal controls
+    let lastFocus = null;
+    function openLetter() {
+      lastFocus = document.activeElement;
+      showElement(letterOverlay);
+      closeLetterBtn.focus({ preventScroll: true });
+      if (appState.soundEnabled) SoundEngine.playChime(0);
+    }
+    async function closeLetter() {
+      await hideElement(letterOverlay);
+      if (lastFocus && typeof lastFocus.focus === "function") {
+        lastFocus.focus({ preventScroll: true });
+      }
+    }
+    openLetterBtn.addEventListener("click", openLetter);
+    closeLetterBtn.addEventListener("click", closeLetter);
+    letterOverlay.addEventListener("click", (e) => {
+      if (e.target === letterOverlay) closeLetter();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !letterOverlay.hidden && !letterOverlay.hasAttribute("data-closing")) {
+        closeLetter();
+      }
+    });
+
+    // Raycaster + Drag Orbit + Touch Magic
+    const raycaster = new THREE.Raycaster();
+    const tapPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const tapHit = new THREE.Vector3();
+    let dragging = false;
+    let dragX = 0, dragY = 0, dragDist = 0;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      dragX = e.clientX;
+      dragY = e.clientY;
+      dragDist = 0;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - dragX;
+      const dy = e.clientY - dragY;
+      dragDist += Math.hypot(dx, dy);
+      dragX = e.clientX;
+      dragY = e.clientY;
+      appState.targetYaw -= dx * 0.0065;
+      appState.targetPitch = Math.max(-0.4, Math.min(0.65, appState.targetPitch + dy * 0.0045));
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+
+      if (dragDist < 7) {
+        if (appState.chapter < SCENES_COPY.length - 1) {
+          goToChapter(appState.chapter + 1, true);
+        } else {
+          const ndc = new THREE.Vector2(
+            (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1,
+            -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1)
+          );
+          raycaster.setFromCamera(ndc, camera);
+          if (raycaster.ray.intersectPlane(tapPlane, tapHit)) {
+            spawnTwinBurst(tapHit, 1.85);
+          } else {
+            spawnTwinBurst(new THREE.Vector3(0, 0, 0), 1.85);
+          }
+          SoundEngine.playChime(ndc.x);
+          spawnFloatingWhisper(e.clientX, e.clientY);
+        }
+      }
+    });
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      appState.targetZoomFactor = Math.max(0.78, Math.min(1.32, appState.targetZoomFactor + e.deltaY * 0.0005));
+    }, { passive: false });
+
+    /* ------------------------------------------------------------------
+     * 8. Main Animation Loop (Strict Upper-Half Framing + Smooth Transitions)
+     * ------------------------------------------------------------------ */
+    let prevTime = performance.now();
+    let elapsed = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+      prevTime = now;
+
+      if (!appState.paused) {
+        elapsed += rawDt;
+
+        // Gentle auto-orbit / sway
+        if (!dragging && !prefersReducedMotion) {
+          if (appState.chapter === 2 || appState.chapter === 5) {
+            const base = Math.round(appState.targetYaw / (Math.PI * 2)) * (Math.PI * 2);
+            appState.targetYaw = base + Math.sin(elapsed * 0.45) * 0.22;
+          } else {
+            appState.targetYaw += rawDt * 0.14;
+          }
+        }
+
+        const damp = 1 - Math.exp(-rawDt * 6.5);
+        appState.yaw += (appState.targetYaw - appState.yaw) * damp;
+        appState.pitch += (appState.targetPitch - appState.pitch) * damp;
+        appState.zoomFactor += (appState.targetZoomFactor - appState.zoomFactor) * damp;
+
+        // Scene-by-scene 3D motion
+        const beatPhase = (elapsed * 0.92) % 1.0;
+        const beat = (Math.exp(-Math.pow((beatPhase - 0.14) * 14, 2)) + 0.72 * Math.exp(-Math.pow((beatPhase - 0.31) * 16, 2))) * (prefersReducedMotion ? 0.25 : 1.0);
+
+        // Scene I
+        s1Crystal.rotation.y = elapsed * 0.32;
+        s1Cage.rotation.y = -elapsed * 0.18;
+        s1Cage.rotation.z = elapsed * 0.12;
+        s1Core.scale.setScalar(1 + beat * 0.18);
+        s1Satellites.forEach((sat, i) => {
+          const a = elapsed * 0.85 + i * ((Math.PI * 2) / 3);
+          sat.position.set(Math.cos(a) * 1.12, Math.sin(a * 1.3) * 0.28, Math.sin(a) * 1.12);
+          sat.rotation.y = elapsed * 1.4;
+        });
+
+        // Scene II
+        scene2Group.rotation.y = elapsed * 0.12;
+        s2InnerRing.rotation.z = elapsed * 0.35;
+
+        // Scene IV: Blooming Crystal Rose
+        if (appState.chapter === 3) {
+          appState.roseElapsed += rawDt;
+          const dur = prefersReducedMotion ? 0.45 : 2.2;
+          appState.roseBloom = Math.min(1, appState.roseElapsed / dur);
+          const eased = 1 - Math.pow(1 - appState.roseBloom, 3);
+          s4Petals.forEach(({ mesh, t }) => {
+            const tierOpen = Math.max(0, Math.min(1, eased * 1.35 - t * 0.35));
+            const targetTilt = 0.22 + t * 0.98 * tierOpen;
+            mesh.rotation.x = targetTilt;
+          });
+          s4RoseHolder.rotation.y = elapsed * 0.18;
+        }
+
+        // Scene V: Infinity Orbs
+        const uA = (elapsed * 0.24) % 1;
+        const uB = (uA + 0.5) % 1;
+        infCurve.getPointAt(uA, s5OrbA.position);
+        infCurve.getPointAt(uB, s5OrbB.position);
+
+        // Scene VI: 7-Layer Royal Heart Sanctuary + Crowns + Petals + Periodic Shooting Star
+        s6Medallion.scale.setScalar(1 + beat * 0.055);
+        s6Core.scale.setScalar(0.30 * (1 + beat * 0.22));
+        s6Solitaire.rotation.y = elapsed * 1.1;
+        s6CrownA.rotation.z = 0.16 + elapsed * 0.16;
+        s6CrownB.rotation.z = -0.22 - elapsed * 0.13;
+        s6RibbonStars.rotation.y = elapsed * 0.055;
+        s6GlowSprite.material.opacity = 0.30 + beat * 0.10;
+
+        for (const p of s6Petals) {
+          p.angle += p.speed * rawDt;
+          p.y += p.riseSpeed * rawDt;
+          if (p.y > 0.68) p.y = -0.55;
+          p.mesh.position.set(Math.cos(p.angle) * p.radius, p.y, Math.sin(p.angle) * p.radius);
+          p.mesh.rotation.x += p.spinX * rawDt;
+          p.mesh.rotation.y += p.spinY * rawDt;
+        }
+
+        // Periodic upper-sky shooting star in Scene VI
+        if (appState.chapter === 5 && !prefersReducedMotion) {
+          const cycle = elapsed % 3.8;
+          if (cycle < 1.15) {
+            s6Comet.visible = true;
+            const prog = cycle / 1.15;
+            for (let i = 0; i < COMET_TRAIL; i++) {
+              const tp = Math.max(0, prog - i * 0.016);
+              cometPos[i * 3] = -2.2 + tp * 4.4;
+              cometPos[i * 3 + 1] = 0.95 - tp * 0.65 + Math.sin(tp * Math.PI) * 0.22;
+              cometPos[i * 3 + 2] = -0.8 - tp * 0.4;
+            }
+            cometGeo.attributes.position.needsUpdate = true;
+          } else {
+            s6Comet.visible = false;
+          }
+        } else {
+          s6Comet.visible = false;
+        }
+
+        // Dynamic bloom strength ramp (0.62 in Scene VI, 0.48 otherwise)
+        const targetBloom = appState.chapter === 5 ? 0.62 : 0.48;
+        bloomPass.strength += (targetBloom - bloomPass.strength) * (1 - Math.exp(-rawDt * 3.5));
+
+        // Smooth Scale Transition Between Active & Inactive Scenes (Zero Overlap!)
+        const scaleDamp = 1 - Math.exp(-rawDt * 6.0);
+        sceneGroups.forEach((grp, idx) => {
+          const targetS = idx === appState.chapter ? 1.0 : 0.0001;
+          const nextS = grp.scale.x + (targetS - grp.scale.x) * scaleDamp;
+          grp.scale.setScalar(nextS);
+          grp.visible = nextS > 0.015;
+          if (grp.visible) {
+            grp.position.y = Math.sin(elapsed * 1.35) * 0.04 * (prefersReducedMotion ? 0.2 : 1);
+          }
+        });
+
+        // Update Burst Physics
+        for (let i = 0; i < BURST_MAX; i++) {
+          if (bLife[i] > 0.01) {
+            bVel[i * 3] *= Math.pow(0.26, rawDt);
+            bVel[i * 3 + 1] = bVel[i * 3 + 1] * Math.pow(0.32, rawDt) - 0.55 * rawDt;
+            bVel[i * 3 + 2] *= Math.pow(0.26, rawDt);
+            bPos[i * 3] += bVel[i * 3] * rawDt;
+            bPos[i * 3 + 1] += bVel[i * 3 + 1] * rawDt;
+            bPos[i * 3 + 2] += bVel[i * 3 + 2] * rawDt;
+            bLife[i] = Math.max(0, bLife[i] - rawDt * 0.72);
+            if (bLife[i] <= 0.01) {
+              bPos[i * 3 + 1] = 9999;
+            }
+          }
+        }
+        burstGeo.attributes.position.needsUpdate = true;
+      }
+
+      // Dynamic Mobile/Desktop Framing: Keep 3D Object Cleanly in Upper Half!
+      const aspect = camera.aspect;
+      const isPortrait = aspect < 0.85;
+      const baseDist = isPortrait
+        ? Math.min(9.4, Math.max(5.4, 5.2 / Math.max(aspect * 1.15, 0.50)))
+        : 5.4;
+      const dist = baseDist * appState.zoomFactor;
+      const targetY = isPortrait ? -0.86 : -0.52;
+
+      const cosP = Math.cos(appState.pitch);
+      camera.position.set(
+        Math.sin(appState.yaw) * cosP * dist,
+        targetY + Math.sin(appState.pitch) * dist + 0.15,
+        Math.cos(appState.yaw) * cosP * dist
+      );
+      camera.lookAt(0, targetY, 0);
+
+      composer.render();
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
