@@ -1115,7 +1115,7 @@
       {
         counter: "02 / 06",
         kicker: "Bölüm II",
-        line: "Yollarımız şimdilik ayrı, biliyorum. Ama gökyüzüne her baktığımda gözlerim hâlâ aynı ışığı arıyor.",
+        line: "Yollarımız şimdilik ayrı, biliyorum. Ama hangi denize, hangi göğe baksam aklım hâlâ sende.",
         cta: "Devam Et"
       },
       {
@@ -1222,7 +1222,36 @@
     const SoundEngine = (() => {
       let ctx = null;
       let master = null;
+      let fxBus = null;
+      let musicBus = null;
+      let reverb = null;
       let delay = null;
+      let schedTimer = null;
+      let nextNoteTime = 0;
+      let step = 0;
+      let chordIdx = 0;
+      let padVoices = [];
+
+      // A calm D-major progression: Dmaj9 – Bm11 – Gmaj9 – A6sus
+      const PROGRESSION = [
+        { bass: 73.42, pad: [293.66, 369.99, 440.0, 554.37, 659.25], arp: [587.33, 739.99, 880.0, 1108.73, 659.25] },
+        { bass: 61.74, pad: [246.94, 293.66, 369.99, 440.0, 659.25], arp: [493.88, 587.33, 739.99, 880.0, 659.25] },
+        { bass: 49.0, pad: [196.0, 246.94, 293.66, 369.99, 440.0], arp: [587.33, 739.99, 880.0, 987.77, 493.88] },
+        { bass: 55.0, pad: [220.0, 293.66, 329.63, 369.99, 493.88], arp: [587.33, 659.25, 739.99, 880.0, 493.88] }
+      ];
+      const BEAT = 60 / 66; // 66 bpm, unhurried
+      const STEPS_PER_CHORD = 16; // eighth notes → 8 beats per chord
+
+      function makeImpulse(ac, seconds, decay) {
+        const rate = ac.sampleRate;
+        const len = Math.floor(rate * seconds);
+        const buf = ac.createBuffer(2, len, rate);
+        for (let c = 0; c < 2; c++) {
+          const d = buf.getChannelData(c);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+        }
+        return buf;
+      }
 
       function ensureContext() {
         if (!ctx) {
@@ -1230,100 +1259,268 @@
           if (!AC) return null;
           ctx = new AC();
           master = ctx.createGain();
-          master.gain.value = 0.22;
+          master.gain.value = 0.0;
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -18;
+          comp.ratio.value = 3;
+          master.connect(comp);
+          comp.connect(ctx.destination);
 
-          delay = ctx.createDelay(1.0);
-          delay.delayTime.value = 0.27;
+          reverb = ctx.createConvolver();
+          reverb.buffer = makeImpulse(ctx, 4.2, 2.6);
+          const revGain = ctx.createGain();
+          revGain.gain.value = 0.55;
+          reverb.connect(revGain);
+          revGain.connect(master);
+
+          delay = ctx.createDelay(1.5);
+          delay.delayTime.value = BEAT * 0.75;
           const fb = ctx.createGain();
-          fb.gain.value = 0.34;
+          fb.gain.value = 0.28;
           const lpf = ctx.createBiquadFilter();
           lpf.type = "lowpass";
-          lpf.frequency.value = 2100;
-
+          lpf.frequency.value = 2400;
           delay.connect(lpf);
           lpf.connect(fb);
           fb.connect(delay);
-          lpf.connect(master);
-          master.connect(ctx.destination);
+          lpf.connect(reverb);
+
+          musicBus = ctx.createGain();
+          musicBus.gain.value = 0.9;
+          musicBus.connect(master);
+          musicBus.connect(reverb);
+
+          fxBus = ctx.createGain();
+          fxBus.gain.value = 0.8;
+          fxBus.connect(master);
+          fxBus.connect(reverb);
         }
         if (ctx.state === "suspended") ctx.resume().catch(() => {});
         return ctx;
       }
 
-      function playTone(freq, offset, dur, gainVal, pan = 0) {
-        if (!appState.soundEnabled) return;
-        const ac = ensureContext();
-        if (!ac) return;
-        const t = ac.currentTime + offset;
-        const osc = ac.createOscillator();
-        const overtone = ac.createOscillator();
-        const overGain = ac.createGain();
-        const env = ac.createGain();
-        const panner = ac.createStereoPanner ? ac.createStereoPanner() : null;
-
+      // Soft felt-piano tone
+      function pianoNote(freq, t, dur, vel, pan = 0, toDelay = true) {
+        const osc = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        const env = ctx.createGain();
+        const tone = ctx.createBiquadFilter();
+        const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         osc.type = "sine";
+        osc2.type = "triangle";
         osc.frequency.setValueAtTime(freq, t);
-        overtone.type = "triangle";
-        overtone.frequency.setValueAtTime(freq * 2.0, t);
-        overGain.gain.setValueAtTime(0.14, t);
-
+        osc2.frequency.setValueAtTime(freq * 2.001, t);
+        g2.gain.setValueAtTime(0.18, t);
+        tone.type = "lowpass";
+        tone.frequency.setValueAtTime(Math.min(4200, freq * 5), t);
+        tone.frequency.exponentialRampToValueAtTime(Math.max(300, freq * 1.5), t + dur);
         env.gain.setValueAtTime(0.0001, t);
-        env.gain.exponentialRampToValueAtTime(gainVal, t + 0.022);
+        env.gain.exponentialRampToValueAtTime(vel, t + 0.012);
+        env.gain.exponentialRampToValueAtTime(vel * 0.35, t + 0.4);
         env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-
-        osc.connect(env);
-        overtone.connect(overGain);
-        overGain.connect(env);
-
+        osc.connect(tone);
+        osc2.connect(g2);
+        g2.connect(tone);
+        tone.connect(env);
+        let out = env;
         if (panner) {
-          panner.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan)), t);
+          panner.pan.setValueAtTime(Math.max(-0.8, Math.min(0.8, pan)), t);
           env.connect(panner);
-          panner.connect(master);
-          panner.connect(delay);
-        } else {
-          env.connect(master);
-          env.connect(delay);
+          out = panner;
         }
-
+        out.connect(musicBus);
+        if (toDelay) out.connect(delay);
         osc.start(t);
-        overtone.start(t);
-        osc.stop(t + dur + 0.04);
-        overtone.stop(t + dur + 0.04);
+        osc2.start(t);
+        osc.stop(t + dur + 0.05);
+        osc2.stop(t + dur + 0.05);
       }
 
-      const CHORDS = [
-        [261.63, 349.23, 523.25],
-        [174.61, 220.00, 261.63, 329.63, 440.00],
-        [146.83, 220.00, 261.63, 329.63, 440.00, 523.25],
-        [116.54, 174.61, 220.00, 261.63, 349.23, 523.25],
-        [130.81, 196.00, 293.66, 349.23, 440.00, 587.33],
-        [87.31, 174.61, 261.63, 329.63, 392.00, 440.00, 523.25, 659.25]
-      ];
-
-      function playChapterChord(idx) {
-        if (!appState.soundEnabled) return;
-        const notes = CHORDS[idx] || CHORDS[0];
-        notes.forEach((f, i) => {
-          const pan = notes.length > 1 ? ((i / (notes.length - 1)) - 0.5) * 0.8 : 0;
-          playTone(f, i * 0.068, 2.2 - i * 0.06, idx === 5 ? 0.1 : 0.085, pan);
+      // Warm evolving pad for each chord
+      function startPad(chord, t) {
+        const fadeOut = 3.2;
+        padVoices.forEach((v) => {
+          v.gain.gain.cancelScheduledValues(t);
+          v.gain.gain.setValueAtTime(v.gain.gain.value, t);
+          v.gain.gain.linearRampToValueAtTime(0.0001, t + fadeOut);
+          v.oscs.forEach((o) => o.stop(t + fadeOut + 0.1));
         });
+        padVoices = [];
+        const all = [chord.bass * 2, ...chord.pad];
+        all.forEach((f, i) => {
+          const gain = ctx.createGain();
+          const filt = ctx.createBiquadFilter();
+          filt.type = "lowpass";
+          filt.frequency.setValueAtTime(700 + i * 60, t);
+          filt.Q.value = 0.4;
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          lfo.frequency.value = 0.07 + i * 0.013;
+          lfoGain.gain.value = 260;
+          lfo.connect(lfoGain);
+          lfoGain.connect(filt.frequency);
+          const oscs = [-6, 6].map((cents) => {
+            const o = ctx.createOscillator();
+            o.type = i === 0 ? "sine" : "sawtooth";
+            o.frequency.setValueAtTime(f, t);
+            o.detune.setValueAtTime(cents, t);
+            o.connect(filt);
+            o.start(t);
+            return o;
+          });
+          lfo.start(t);
+          oscs.push(lfo);
+          filt.connect(gain);
+          gain.connect(musicBus);
+          const level = (i === 0 ? 0.05 : 0.014);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(level, t + 3.0);
+          padVoices.push({ gain, oscs });
+        });
+        // Deep, soft bass note
+        pianoNote(chord.bass, t, 6.5, 0.16, 0, false);
       }
 
-      function playChime(ndcX = 0) {
-        if (!appState.soundEnabled) return;
-        const pent = [349.23, 392.00, 440.00, 523.25, 587.33, 698.46, 783.99, 880.00];
-        const f = pent[Math.floor(Math.random() * pent.length)];
-        playTone(f, 0, 1.15, 0.08, ndcX * 0.7);
-        playTone(f * 1.5, 0.05, 0.85, 0.04, ndcX * 0.7);
+      const ARP_PATTERN = [0, 2, 1, 3, 2, 4, 1, 3, 0, 2, 4, 3, 1, 2, 0, -1];
+
+      function scheduler() {
+        if (!ctx) return;
+        while (nextNoteTime < ctx.currentTime + 0.35) {
+          const chord = PROGRESSION[chordIdx];
+          const pos = step % STEPS_PER_CHORD;
+          if (pos === 0) startPad(chord, nextNoteTime);
+          const n = ARP_PATTERN[pos];
+          if (n >= 0 && Math.random() > 0.18) {
+            const humanize = (Math.random() - 0.5) * 0.02;
+            const vel = (pos % 4 === 0 ? 0.11 : 0.07) * (0.8 + Math.random() * 0.4);
+            pianoNote(chord.arp[n], nextNoteTime + humanize, 3.2, vel, (n - 2) * 0.22);
+          }
+          // An occasional higher sparkle note
+          if (pos === 6 && Math.random() < 0.5) {
+            pianoNote(chord.arp[Math.floor(Math.random() * 4)] * 2, nextNoteTime + BEAT * 0.25, 2.4, 0.035, 0.5);
+          }
+          nextNoteTime += BEAT / 2;
+          step++;
+          if (step % STEPS_PER_CHORD === 0) chordIdx = (chordIdx + 1) % PROGRESSION.length;
+        }
+      }
+
+      function startMusic() {
+        const ac = ensureContext();
+        if (!ac || schedTimer) return;
+        nextNoteTime = ac.currentTime + 0.15;
+        schedTimer = setInterval(scheduler, 90);
+        scheduler();
       }
 
       function syncMute() {
         if (master && ctx) {
-          master.gain.setTargetAtTime(appState.soundEnabled ? 0.22 : 0.0, ctx.currentTime, 0.05);
+          master.gain.setTargetAtTime(appState.soundEnabled ? 0.5 : 0.0, ctx.currentTime, appState.soundEnabled ? 0.8 : 0.12);
+        }
+        if (appState.soundEnabled) {
+          startMusic();
+        } else if (schedTimer) {
+          clearInterval(schedTimer);
+          schedTimer = null;
         }
       }
 
-      return { ensureContext, playChapterChord, playChime, syncMute };
+      function suspend() {
+        if (ctx && ctx.state === "running") ctx.suspend().catch(() => {});
+      }
+
+      function resume() {
+        if (ctx && appState.soundEnabled && ctx.state === "suspended") ctx.resume().catch(() => {});
+      }
+
+      function playChapterChord(idx) {
+        if (!appState.soundEnabled) return;
+        const ac = ensureContext();
+        if (!ac) return;
+        const chord = PROGRESSION[chordIdx];
+        const t = ac.currentTime + 0.02;
+        const notes = idx === 5 ? [...chord.arp, chord.arp[0] * 2, chord.arp[2] * 2] : chord.arp.slice(0, 4);
+        notes.forEach((f, i) => pianoNote(f, t + i * 0.09, 3.6, idx === 5 ? 0.09 : 0.07, (i / notes.length - 0.5) * 0.9));
+      }
+
+      function playChime(ndcX = 0) {
+        if (!appState.soundEnabled) return;
+        const ac = ensureContext();
+        if (!ac) return;
+        const chord = PROGRESSION[chordIdx];
+        const f = chord.arp[Math.floor(Math.random() * chord.arp.length)] * 2;
+        pianoNote(f, ac.currentTime + 0.01, 2.6, 0.07, ndcX * 0.7);
+      }
+
+      // Distant, softened firework sounds so they never break the calm
+      let noiseBuf = null;
+      function noise() {
+        if (!noiseBuf) {
+          noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate);
+          const d = noiseBuf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        return src;
+      }
+
+      function playBoom(pan = 0) {
+        if (!appState.soundEnabled || !ctx) return;
+        const t = ctx.currentTime + 0.05;
+        const src = noise();
+        const lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(420, t);
+        lp.frequency.exponentialRampToValueAtTime(90, t + 1.1);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.09, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+        const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        src.connect(lp);
+        lp.connect(g);
+        if (p) { p.pan.value = pan * 0.6; g.connect(p); p.connect(fxBus); } else g.connect(fxBus);
+        src.start(t, Math.random() * 0.3);
+        src.stop(t + 1.4);
+        // gentle crackle
+        for (let i = 0; i < 7; i++) {
+          const ct = t + 0.35 + Math.random() * 0.9;
+          const c = noise();
+          const hp = ctx.createBiquadFilter();
+          hp.type = "highpass";
+          hp.frequency.value = 3500;
+          const cg = ctx.createGain();
+          cg.gain.setValueAtTime(0.0001, ct);
+          cg.gain.exponentialRampToValueAtTime(0.012, ct + 0.004);
+          cg.gain.exponentialRampToValueAtTime(0.0001, ct + 0.05);
+          c.connect(hp);
+          hp.connect(cg);
+          cg.connect(fxBus);
+          c.start(ct, Math.random());
+          c.stop(ct + 0.06);
+        }
+      }
+
+      function playWhistle() {
+        if (!appState.soundEnabled || !ctx) return;
+        const t = ctx.currentTime + 0.02;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(900, t);
+        o.frequency.exponentialRampToValueAtTime(2100, t + 0.9);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.006, t + 0.1);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+        o.connect(g);
+        g.connect(fxBus);
+        o.start(t);
+        o.stop(t + 1.0);
+      }
+
+      return { ensureContext, playChapterChord, playChime, syncMute, playBoom, playWhistle, suspend, resume };
     })();
 
     /* ------------------------------------------------------------------
@@ -1520,54 +1717,133 @@
     scene.add(scene1Group);
     sceneGroups.push(scene1Group);
 
-    // --- SCENE II: Altın Galaksi (3-Arm Tilted Spiral Galaxy + 24K Gold Pearl) ---
+    // --- SCENE II: Ay Işığında Gece Denizi (Animated Shader Ocean + Moon + Rising Lanterns) ---
     const scene2Group = new THREE.Group();
-    const s2Pearl = new THREE.Mesh(new THREE.SphereGeometry(0.30, 48, 48), goldMat);
-    const s2InnerRing = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.008, 12, 96), goldMat);
-    s2InnerRing.rotation.x = 1.25;
-    scene2Group.add(s2Pearl, s2InnerRing);
 
-    (() => {
-      const count = 4200;
-      const pos = new Float32Array(count * 3);
-      const col = new Float32Array(count * 3);
-      const goldC = new THREE.Color(0xf6d39c);
-      const roseC = new THREE.Color(0xe89ca4);
-      const pearlC = new THREE.Color(0xfff5e8);
+    const oceanUniforms = {
+      uTime: { value: 0 },
+      uMoonDir: { value: new THREE.Vector3(0, 0.32, -1).normalize() },
+      uDeep: { value: new THREE.Color(0x05040d) },
+      uShallow: { value: new THREE.Color(0x1a1030) },
+      uMoonCol: { value: new THREE.Color(0xfde8c8) },
+      uRose: { value: new THREE.Color(0xe89ca4) }
+    };
 
-      for (let i = 0; i < count; i++) {
-        const arm = i % 3;
-        const u = Math.pow(Math.random(), 0.75);
-        const r = 0.38 + u * 1.12;
-        const angle = u * 4.4 + arm * ((Math.PI * 2) / 3) + (Math.random() - 0.5) * 0.42;
-        const spreadY = (Math.random() - 0.5) * 0.18 * (1.1 - u * 0.6);
+    const oceanMat = new THREE.ShaderMaterial({
+      uniforms: oceanUniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */`
+        uniform float uTime;
+        varying vec3 vWorld;
+        varying vec3 vNormalW;
+        varying vec2 vXZ;
+        float waveH(vec2 p, float t) {
+          float h = 0.0;
+          h += sin(p.x * 0.9 + t * 0.9) * 0.085;
+          h += sin(p.y * 1.3 - t * 1.1 + p.x * 0.4) * 0.065;
+          h += sin((p.x + p.y) * 2.2 + t * 1.7) * 0.026;
+          h += sin((p.x * 0.6 - p.y) * 3.4 - t * 2.3) * 0.012;
+          return h;
+        }
+        void main() {
+          vec3 pos = position;
+          vec2 p = pos.xy;
+          float t = uTime;
+          float h = waveH(p, t);
+          float e = 0.04;
+          float hx = waveH(p + vec2(e, 0.0), t) - waveH(p - vec2(e, 0.0), t);
+          float hy = waveH(p + vec2(0.0, e), t) - waveH(p - vec2(0.0, e), t);
+          pos.z += h;
+          vec3 n = normalize(vec3(-hx / (2.0 * e), -hy / (2.0 * e), 1.0));
+          vNormalW = normalize(mat3(modelMatrix) * n);
+          vec4 w = modelMatrix * vec4(pos, 1.0);
+          vWorld = w.xyz;
+          vXZ = p;
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }
+      `,
+      fragmentShader: /* glsl */`
+        uniform float uTime;
+        uniform vec3 uMoonDir;
+        uniform vec3 uDeep;
+        uniform vec3 uShallow;
+        uniform vec3 uMoonCol;
+        uniform vec3 uRose;
+        varying vec3 vWorld;
+        varying vec3 vNormalW;
+        varying vec2 vXZ;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main() {
+          vec3 V = normalize(cameraPosition - vWorld);
+          vec3 N = normalize(vNormalW);
+          float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+          vec3 R = reflect(-V, N);
+          float spec = pow(max(dot(R, uMoonDir), 0.0), 220.0);
+          float sheen = pow(max(dot(R, uMoonDir), 0.0), 18.0);
+          vec2 cell = floor(vXZ * 22.0 + vec2(uTime * 0.6, 0.0));
+          float glint = step(0.985, hash(cell)) * pow(max(dot(R, uMoonDir), 0.0), 6.0);
+          glint *= 0.5 + 0.5 * sin(uTime * 7.0 + hash(cell) * 40.0);
+          vec3 col = mix(uDeep, uShallow, fres * 0.9 + 0.1);
+          col += uRose * fres * 0.18;
+          col += uMoonCol * (spec * 2.6 + sheen * 0.22 + glint * 1.8);
+          float d = length(vXZ * vec2(1.0, 0.8));
+          float alpha = 1.0 - smoothstep(2.6, 7.2, d);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
 
-        const gx = Math.cos(angle) * r;
-        const gy = spreadY;
-        const gz = Math.sin(angle) * r;
+    const oceanMesh = new THREE.Mesh(new THREE.PlaneGeometry(16, 14, 220, 200), oceanMat);
+    oceanMesh.rotation.x = -Math.PI / 2;
+    oceanMesh.position.set(0, -0.78, -1.4);
+    scene2Group.add(oceanMesh);
 
-        // Tilt cleanly so mobile & desktop see full spiral face
-        pos[i * 3] = gx;
-        pos[i * 3 + 1] = gy * 0.72 - gz * 0.68;
-        pos[i * 3 + 2] = gy * 0.68 + gz * 0.72;
+    // Pearl moon with soft halo
+    const s2Moon = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 48, 48),
+      new THREE.MeshStandardMaterial({ color: 0xfff3e2, emissive: 0xfde8c8, emissiveIntensity: 1.25, roughness: 0.9 })
+    );
+    s2Moon.position.set(0, 0.62, -4.2);
+    const s2MoonHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: sparkleTex,
+      color: 0xfde8c8,
+      transparent: true,
+      opacity: 0.55,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    s2MoonHalo.scale.set(3.4, 3.4, 1);
+    s2MoonHalo.position.copy(s2Moon.position);
+    scene2Group.add(s2MoonHalo, s2Moon);
+    oceanUniforms.uMoonDir.value.copy(s2Moon.position).sub(new THREE.Vector3(0, -0.78, 0.6)).normalize();
 
-        const c = u < 0.25 ? pearlC : (Math.random() < 0.58 ? goldC : roseC);
-        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-      const m = new THREE.PointsMaterial({
-        size: 0.052,
-        map: sparkleTex,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.52,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-      scene2Group.add(new THREE.Points(g, m));
-    })();
+    // Floating paper lanterns rising from the sea
+    const LANTERN_COUNT = 16;
+    const lanternGeo = new THREE.CylinderGeometry(0.055, 0.042, 0.1, 12, 1, true);
+    const lanternMat = new THREE.MeshStandardMaterial({
+      color: 0xffc58a,
+      emissive: 0xff9a4d,
+      emissiveIntensity: 1.9,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.95
+    });
+    const s2Lanterns = [];
+    for (let i = 0; i < LANTERN_COUNT; i++) {
+      const m = new THREE.Mesh(lanternGeo, lanternMat);
+      const l = {
+        mesh: m,
+        x: (Math.random() - 0.5) * 4.2,
+        z: -0.6 - Math.random() * 3.6,
+        y: -0.75 + Math.random() * 2.6,
+        speed: 0.12 + Math.random() * 0.1,
+        sway: Math.random() * Math.PI * 2
+      };
+      s2Lanterns.push(l);
+      scene2Group.add(m);
+    }
+
     scene.add(scene2Group);
     sceneGroups.push(scene2Group);
 
@@ -1575,6 +1851,11 @@
     const scene3Group = new THREE.Group();
     let s3PointsObj = null;
     let s3LinesObj = null;
+    let s3Target = null;
+    let s3From = null;
+    let s3Delay = null;
+    let s3MorphT = 0;
+    let s3Morphing = false;
 
     function buildPelinCalligraphy() {
       if (s3PointsObj) { scene3Group.remove(s3PointsObj); s3PointsObj.geometry.dispose(); }
@@ -1646,6 +1927,15 @@
       s3PointsObj = new THREE.Points(g, m);
       scene3Group.add(s3PointsObj);
 
+      // Remember where every star belongs, so the name can be "written" by fireworks
+      s3Target = pos.slice();
+      s3From = new Float32Array(count * 3);
+      s3Delay = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        s3Delay[i] = Math.max(0, Math.min(1, (s3Target[i * 3] + 1.6) / 3.2)) * 0.9 + Math.random() * 0.25;
+      }
+      s3Morphing = false;
+
       // Subtle constellation lines connecting nearest anchor pairs
       const lineVerts = [];
       for (let i = 0; i < anchors.length; i++) {
@@ -1664,6 +1954,45 @@
           new THREE.LineBasicMaterial({ color: 0xf6d39c, transparent: true, opacity: 0.16 })
         );
         scene3Group.add(s3LinesObj);
+      }
+    }
+
+    function startPelinFormation() {
+      if (!s3PointsObj || !s3Target) return;
+      const center = new THREE.Vector3(0, 0.15, 0);
+      for (let i = 0; i < s3Target.length / 3; i++) {
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.acos(2 * Math.random() - 1);
+        const r = Math.random() * 0.12;
+        s3From[i * 3] = center.x + Math.sin(ph) * Math.cos(th) * r;
+        s3From[i * 3 + 1] = center.y + Math.cos(ph) * r;
+        s3From[i * 3 + 2] = center.z + Math.sin(ph) * Math.sin(th) * r;
+      }
+      s3MorphT = prefersReducedMotion ? 10 : 0;
+      s3Morphing = true;
+      if (s3LinesObj) s3LinesObj.material.opacity = 0;
+    }
+
+    function updatePelinFormation(dt) {
+      if (!s3Morphing) return;
+      s3MorphT += dt;
+      const arr = s3PointsObj.geometry.attributes.position.array;
+      const n = s3Target.length / 3;
+      for (let i = 0; i < n; i++) {
+        const p = Math.max(0, Math.min(1, (s3MorphT - s3Delay[i]) / 1.25));
+        const e = 1 - Math.pow(1 - p, 3);
+        const lift = Math.sin(p * Math.PI) * 0.45;
+        arr[i * 3] = s3From[i * 3] + (s3Target[i * 3] - s3From[i * 3]) * e;
+        arr[i * 3 + 1] = s3From[i * 3 + 1] + (s3Target[i * 3 + 1] - s3From[i * 3 + 1]) * e + lift;
+        arr[i * 3 + 2] = s3From[i * 3 + 2] + (s3Target[i * 3 + 2] - s3From[i * 3 + 2]) * e;
+      }
+      s3PointsObj.geometry.attributes.position.needsUpdate = true;
+      if (s3LinesObj) s3LinesObj.material.opacity = Math.max(0, Math.min(0.16, (s3MorphT - 2.2) * 0.2));
+      if (s3MorphT > 2.6) {
+        arr.set(s3Target);
+        s3PointsObj.geometry.attributes.position.needsUpdate = true;
+        if (s3LinesObj) s3LinesObj.material.opacity = 0.16;
+        s3Morphing = false;
       }
     }
 
@@ -1736,6 +2065,35 @@
       s4RoseHolder.add(pivot);
       s4Petals.push({ mesh, t });
     }
+
+    // Soft rain of rose petals drifting through the bloom
+    const PETAL_RAIN = 48;
+    const s4Rain = new THREE.InstancedMesh(
+      petalGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0xe0476e,
+        emissive: 0x3a0717,
+        emissiveIntensity: 0.55,
+        roughness: 0.38,
+        metalness: 0.04,
+        side: THREE.DoubleSide
+      }),
+      PETAL_RAIN
+    );
+    const s4RainData = Array.from({ length: PETAL_RAIN }, () => ({
+      x: (Math.random() - 0.5) * 4.4,
+      y: -1.2 + Math.random() * 3.6,
+      z: (Math.random() - 0.5) * 2.6 - 0.4,
+      rx: Math.random() * Math.PI,
+      ry: Math.random() * Math.PI,
+      rz: Math.random() * Math.PI,
+      fall: 0.22 + Math.random() * 0.22,
+      spin: 0.6 + Math.random() * 1.2,
+      phase: Math.random() * Math.PI * 2,
+      s: 0.16 + Math.random() * 0.12
+    }));
+    const _petalDummy = new THREE.Object3D();
+    scene4Group.add(s4Rain);
     scene.add(scene4Group);
     sceneGroups.push(scene4Group);
 
@@ -1756,6 +2114,25 @@
     const s5OrbA = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 24), warmCoreMat);
     const s5OrbB = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 24), warmCoreMat);
     scene5Group.add(infTube, s5OrbA, s5OrbB);
+
+    // Comet-like light trails following the two orbs
+    const S5_TRAIL = 56;
+    const s5TrailPos = new Float32Array(S5_TRAIL * 2 * 3);
+    const s5TrailCol = new Float32Array(S5_TRAIL * 2 * 3);
+    const s5TrailGeo = new THREE.BufferGeometry();
+    s5TrailGeo.setAttribute("position", new THREE.BufferAttribute(s5TrailPos, 3));
+    s5TrailGeo.setAttribute("color", new THREE.BufferAttribute(s5TrailCol, 3));
+    const s5Trail = new THREE.Points(s5TrailGeo, new THREE.PointsMaterial({
+      size: 0.075,
+      map: sparkleTex,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    }));
+    s5Trail.frustumCulled = false;
+    scene5Group.add(s5Trail);
+    const _s5Tmp = new THREE.Vector3();
     scene.add(scene5Group);
     sceneGroups.push(scene5Group);
 
@@ -1998,14 +2375,18 @@
     });
 
     /* ------------------------------------------------------------------
-     * 5. Interactive 3D Champagne-Gold Twin-Ring Firework Burst Pool (900 Particles)
+     * 5. Real 3D Fireworks: Rockets With Trails + Peony / Ring / Willow / Heart Bursts
      * ------------------------------------------------------------------ */
-    const BURST_MAX = 900;
+    const BURST_MAX = 5200;
     const bPos = new Float32Array(BURST_MAX * 3);
     const bVel = new Float32Array(BURST_MAX * 3);
     const bLife = new Float32Array(BURST_MAX);
+    const bDecay = new Float32Array(BURST_MAX);
+    const bDrag = new Float32Array(BURST_MAX);
     const bCol = new Float32Array(BURST_MAX * 3);
+    const bBase = new Float32Array(BURST_MAX * 3);
     let bCursor = 0;
+    for (let i = 0; i < BURST_MAX; i++) bPos[i * 3 + 1] = 9999;
 
     const burstGeo = new THREE.BufferGeometry();
     burstGeo.setAttribute("position", new THREE.BufferAttribute(bPos, 3));
@@ -2013,77 +2394,270 @@
     const burstPoints = new THREE.Points(
       burstGeo,
       new THREE.PointsMaterial({
-        size: 0.14,
+        size: 0.19,
         map: sparkleTex,
         vertexColors: true,
         transparent: true,
-        opacity: 0.92,
+        opacity: 1.0,
         depthWrite: false,
-        blending: THREE.AdditiveBlending
+        blending: THREE.AdditiveBlending,
+        fog: false
       })
     );
+    burstPoints.frustumCulled = false;
     scene.add(burstPoints);
 
-    function spawnBurst(origin, count = 85, power = 2.0) {
-      const cGold = new THREE.Color(0xfde8c8);
-      const cRose = new THREE.Color(0xf3b6bd);
+    const FW_PALETTES = [
+      [0xfde8c8, 0xf6d39c, 0xfff8f3],            // champagne gold
+      [0xf3b6bd, 0xff6f91, 0xfde8c8],            // rose
+      [0xff2e63, 0xffb3c6, 0xfde8c8],            // ruby
+      [0xbfe3ff, 0xfff8f3, 0xf6d39c],            // moonlit pearl-blue
+      [0xd7b8ff, 0xf3b6bd, 0xfff8f3],            // lilac
+      [0x9ff5e0, 0xfde8c8, 0xbfe3ff]             // sea glass
+    ].map((arr) => arr.map((h) => new THREE.Color(h)));
+
+    function emitParticle(origin, vx, vy, vz, color, life = 1.0, decay = 0.62, drag = 0.3) {
+      const idx = bCursor;
+      bCursor = (bCursor + 1) % BURST_MAX;
+      bPos[idx * 3] = origin.x;
+      bPos[idx * 3 + 1] = origin.y;
+      bPos[idx * 3 + 2] = origin.z;
+      bVel[idx * 3] = vx;
+      bVel[idx * 3 + 1] = vy;
+      bVel[idx * 3 + 2] = vz;
+      bLife[idx] = life;
+      bDecay[idx] = decay;
+      bDrag[idx] = drag;
+      bBase[idx * 3] = color.r; bBase[idx * 3 + 1] = color.g; bBase[idx * 3 + 2] = color.b;
+      bCol[idx * 3] = color.r; bCol[idx * 3 + 1] = color.g; bCol[idx * 3 + 2] = color.b;
+    }
+
+    function pickColor(palette) {
+      return palette[Math.floor(Math.random() * palette.length)];
+    }
+
+    // Classic spherical burst (used on scene changes)
+    function spawnBurst(origin, count = 85, power = 2.0, palette = FW_PALETTES[0]) {
       for (let i = 0; i < count; i++) {
-        const idx = bCursor;
-        bCursor = (bCursor + 1) % BURST_MAX;
         const th = Math.random() * Math.PI * 2;
         const ph = Math.acos(2 * Math.random() - 1);
         const sp = (0.6 + Math.random() * 1.4) * power;
-        bPos[idx * 3] = origin.x;
-        bPos[idx * 3 + 1] = origin.y;
-        bPos[idx * 3 + 2] = origin.z;
-        bVel[idx * 3] = Math.sin(ph) * Math.cos(th) * sp;
-        bVel[idx * 3 + 1] = Math.cos(ph) * sp * 0.9 + 0.55;
-        bVel[idx * 3 + 2] = Math.sin(ph) * Math.sin(th) * sp;
-        bLife[idx] = 1.0;
-        const c = Math.random() < 0.65 ? cGold : cRose;
-        bCol[idx * 3] = c.r; bCol[idx * 3 + 1] = c.g; bCol[idx * 3 + 2] = c.b;
+        emitParticle(origin,
+          Math.sin(ph) * Math.cos(th) * sp,
+          Math.cos(ph) * sp * 0.9 + 0.55,
+          Math.sin(ph) * Math.sin(th) * sp,
+          pickColor(palette), 1.0, 0.72, 0.26);
+      }
+    }
+
+    // Gold core + rose ring (used on taps and the finale)
+    function spawnTwinBurst(origin, power = 1.9) {
+      for (let i = 0; i < 65; i++) {
+        const th = Math.random() * Math.PI * 2;
+        const ph = Math.acos(2 * Math.random() - 1);
+        const sp = (0.55 + Math.random() * 0.65) * power;
+        emitParticle(origin, Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp + 0.45, Math.sin(ph) * Math.sin(th) * sp,
+          FW_PALETTES[0][0], 1.0, 0.72, 0.26);
+      }
+      for (let i = 0; i < 75; i++) {
+        const th = (i / 75) * Math.PI * 2 + (Math.random() - 0.5) * 0.1;
+        const sp = (1.35 + Math.random() * 0.35) * power;
+        emitParticle(origin, Math.cos(th) * sp, Math.sin(th) * sp * 0.72 + 0.35, (Math.random() - 0.5) * 0.5,
+          FW_PALETTES[1][0], 1.05, 0.72, 0.26);
+      }
+    }
+
+    // Camera-facing basis so fireworks always bloom in front of the viewer, whatever the orbit
+    const _fwRight = new THREE.Vector3();
+    const _fwUp = new THREE.Vector3();
+    const _fwFwd = new THREE.Vector3();
+    function cameraBasis() {
+      camera.getWorldDirection(_fwFwd);
+      _fwRight.crossVectors(_fwFwd, camera.up).normalize();
+      _fwUp.crossVectors(_fwRight, _fwFwd).normalize();
+    }
+
+    function explodeShell(origin, type, palette, scale = 1) {
+      const c2 = palette[1] || palette[0];
+      if (type === "ring") {
+        cameraBasis();
+        const n = 150;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          const sp = 2.3 * scale * (0.94 + Math.random() * 0.12);
+          const vx = (_fwRight.x * Math.cos(a) + _fwUp.x * Math.sin(a)) * sp;
+          const vy = (_fwRight.y * Math.cos(a) + _fwUp.y * Math.sin(a)) * sp;
+          const vz = (_fwRight.z * Math.cos(a) + _fwUp.z * Math.sin(a)) * sp;
+          emitParticle(origin, vx, vy, vz, i % 3 === 0 ? c2 : palette[0], 1.0, 0.55, 0.32);
+        }
+        for (let i = 0; i < 60; i++) {
+          const th = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          const sp = Math.random() * 0.9 * scale;
+          emitParticle(origin, Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp, FW_PALETTES[0][2], 0.9, 0.8, 0.4);
+        }
+      } else if (type === "willow") {
+        const n = 220;
+        for (let i = 0; i < n; i++) {
+          const th = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          const sp = (1.4 + Math.random() * 0.6) * scale;
+          emitParticle(origin, Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp + 0.3, Math.sin(ph) * Math.sin(th) * sp,
+            FW_PALETTES[0][Math.random() < 0.7 ? 1 : 0], 1.3, 0.34, 0.75);
+        }
+      } else if (type === "heart") {
+        cameraBasis();
+        const n = 170;
+        for (let i = 0; i < n; i++) {
+          const u = (i / n) * Math.PI * 2;
+          const s = Math.sin(u);
+          const hx = (16 * s * s * s) / 16;
+          const hy = (13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u)) / 16;
+          const sp = 2.1 * scale * (0.96 + Math.random() * 0.08);
+          emitParticle(origin,
+            (_fwRight.x * hx + _fwUp.x * hy) * sp,
+            (_fwRight.y * hx + _fwUp.y * hy) * sp + 0.15,
+            (_fwRight.z * hx + _fwUp.z * hy) * sp,
+            i % 4 === 0 ? FW_PALETTES[0][0] : FW_PALETTES[2][Math.random() < 0.5 ? 0 : 1], 1.1, 0.5, 0.42);
+        }
+      } else {
+        // peony with crackling secondary sparks
+        const n = 190;
+        for (let i = 0; i < n; i++) {
+          const th = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          const sp = (1.9 + Math.random() * 0.5) * scale;
+          emitParticle(origin, Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp,
+            Math.random() < 0.75 ? palette[0] : c2, 1.0, 0.58, 0.4);
+        }
+        for (let i = 0; i < 40; i++) {
+          const th = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          const sp = (0.5 + Math.random() * 0.8) * scale;
+          emitParticle(origin, Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp,
+            palette[2] || palette[0], 0.85, 0.9, 0.2);
+        }
+      }
+      SoundEngine.playBoom?.(Math.max(-1, Math.min(1, origin.x / 3)));
+    }
+
+    // Rockets with glowing trails
+    const ROCKET_MAX = 14;
+    const ROCKET_TRAIL = 16;
+    const rocketPos = new Float32Array(ROCKET_MAX * ROCKET_TRAIL * 3);
+    const rocketCol = new Float32Array(ROCKET_MAX * ROCKET_TRAIL * 3);
+    for (let i = 0; i < ROCKET_MAX * ROCKET_TRAIL; i++) rocketPos[i * 3 + 1] = 9999;
+    const rocketGeo = new THREE.BufferGeometry();
+    rocketGeo.setAttribute("position", new THREE.BufferAttribute(rocketPos, 3));
+    rocketGeo.setAttribute("color", new THREE.BufferAttribute(rocketCol, 3));
+    const rocketPoints = new THREE.Points(rocketGeo, new THREE.PointsMaterial({
+      size: 0.15,
+      map: sparkleTex,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false
+    }));
+    rocketPoints.frustumCulled = false;
+    scene.add(rocketPoints);
+
+    const rockets = Array.from({ length: ROCKET_MAX }, () => ({
+      active: false,
+      pos: new THREE.Vector3(),
+      vel: new THREE.Vector3(),
+      fuse: 0,
+      type: "peony",
+      palette: FW_PALETTES[0],
+      scale: 1,
+      trail: Array.from({ length: ROCKET_TRAIL }, () => new THREE.Vector3(0, 9999, 0))
+    }));
+
+    const FW_TYPES = ["peony", "peony", "ring", "willow", "heart"];
+    const _fwTarget = new THREE.Vector3();
+
+    function launchRocket(opts = {}) {
+      const r = rockets.find((x) => !x.active);
+      if (!r) return;
+      cameraBasis();
+      const depth = opts.depth ?? (4.5 + Math.random() * 3.5);
+      const viewDist = camera.position.length() + depth;
+      const halfW = viewDist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * camera.aspect;
+      const side = opts.side ?? ((Math.random() - 0.5) * 2 * Math.min(halfW * 0.72, 4.5));
+      _fwTarget.set(0, camera.userData.targetY ?? -0.6, 0)
+        .addScaledVector(_fwFwd, depth)
+        .addScaledVector(_fwRight, side);
+      r.pos.copy(_fwTarget);
+      r.pos.y -= 2.4;
+      const apex = opts.height ?? (1.0 + Math.random() * 1.8);
+      r.fuse = 0.85 + Math.random() * 0.45;
+      const vy = (apex + 2.4) / r.fuse + 0.5 * 1.3 * r.fuse;
+      r.vel.set((Math.random() - 0.5) * 0.4, vy, (Math.random() - 0.5) * 0.3);
+      r.type = opts.type ?? FW_TYPES[Math.floor(Math.random() * FW_TYPES.length)];
+      r.palette = opts.palette ?? FW_PALETTES[Math.floor(Math.random() * FW_PALETTES.length)];
+      r.scale = opts.scale ?? (0.85 + Math.random() * 0.45);
+      r.trail.forEach((p) => p.copy(r.pos));
+      r.active = true;
+      SoundEngine.playWhistle?.();
+    }
+
+    function updateRockets(dt) {
+      for (let k = 0; k < ROCKET_MAX; k++) {
+        const r = rockets[k];
+        if (r.active) {
+          r.vel.y -= 1.3 * dt;
+          r.pos.addScaledVector(r.vel, dt);
+          for (let i = ROCKET_TRAIL - 1; i > 0; i--) r.trail[i].copy(r.trail[i - 1]);
+          r.trail[0].copy(r.pos);
+          if (Math.random() < 0.5) {
+            emitParticle(r.pos, (Math.random() - 0.5) * 0.2, -0.3 - Math.random() * 0.3, (Math.random() - 0.5) * 0.2, FW_PALETTES[0][1], 0.5, 1.6, 0.5);
+          }
+          r.fuse -= dt;
+          if (r.fuse <= 0) {
+            r.active = false;
+            explodeShell(r.pos, r.type, r.palette, r.scale);
+            r.trail.forEach((p) => p.set(0, 9999, 0));
+          }
+        }
+        for (let i = 0; i < ROCKET_TRAIL; i++) {
+          const o = (k * ROCKET_TRAIL + i) * 3;
+          const p = r.trail[i];
+          rocketPos[o] = p.x; rocketPos[o + 1] = p.y; rocketPos[o + 2] = p.z;
+          const f = r.active ? Math.pow(1 - i / ROCKET_TRAIL, 1.6) : 0;
+          rocketCol[o] = 1.0 * f; rocketCol[o + 1] = 0.86 * f; rocketCol[o + 2] = 0.62 * f;
+        }
+      }
+      rocketGeo.attributes.position.needsUpdate = true;
+      rocketGeo.attributes.color.needsUpdate = true;
+    }
+
+    function updateBursts(dt) {
+      for (let i = 0; i < BURST_MAX; i++) {
+        if (bLife[i] > 0.01) {
+          const drag = Math.pow(bDrag[i] * 0.35 + 0.05, dt);
+          bVel[i * 3] *= drag;
+          bVel[i * 3 + 1] = bVel[i * 3 + 1] * drag - 0.62 * dt;
+          bVel[i * 3 + 2] *= drag;
+          bPos[i * 3] += bVel[i * 3] * dt;
+          bPos[i * 3 + 1] += bVel[i * 3 + 1] * dt;
+          bPos[i * 3 + 2] += bVel[i * 3 + 2] * dt;
+          bLife[i] = Math.max(0, bLife[i] - dt * bDecay[i]);
+          let f = Math.min(1, bLife[i] * 1.25);
+          f = f * f;
+          if (bLife[i] < 0.45) f *= 0.55 + 0.45 * Math.random(); // glitter before fading
+          bCol[i * 3] = bBase[i * 3] * f;
+          bCol[i * 3 + 1] = bBase[i * 3 + 1] * f;
+          bCol[i * 3 + 2] = bBase[i * 3 + 2] * f;
+          if (bLife[i] <= 0.01) bPos[i * 3 + 1] = 9999;
+        }
       }
       burstGeo.attributes.position.needsUpdate = true;
       burstGeo.attributes.color.needsUpdate = true;
     }
 
-    function spawnTwinBurst(origin, power = 1.9) {
-      const cGold = new THREE.Color(0xfde8c8);
-      const cRose = new THREE.Color(0xf3b6bd);
-      // Inner golden sphere
-      for (let i = 0; i < 65; i++) {
-        const idx = bCursor;
-        bCursor = (bCursor + 1) % BURST_MAX;
-        const th = Math.random() * Math.PI * 2;
-        const ph = Math.acos(2 * Math.random() - 1);
-        const sp = (0.55 + Math.random() * 0.65) * power;
-        bPos[idx * 3] = origin.x;
-        bPos[idx * 3 + 1] = origin.y;
-        bPos[idx * 3 + 2] = origin.z;
-        bVel[idx * 3] = Math.sin(ph) * Math.cos(th) * sp;
-        bVel[idx * 3 + 1] = Math.cos(ph) * sp + 0.45;
-        bVel[idx * 3 + 2] = Math.sin(ph) * Math.sin(th) * sp;
-        bLife[idx] = 1.0;
-        bCol[idx * 3] = cGold.r; bCol[idx * 3 + 1] = cGold.g; bCol[idx * 3 + 2] = cGold.b;
-      }
-      // Outer rose-blush shimmer ring
-      for (let i = 0; i < 75; i++) {
-        const idx = bCursor;
-        bCursor = (bCursor + 1) % BURST_MAX;
-        const th = (i / 75) * Math.PI * 2 + (Math.random() - 0.5) * 0.1;
-        const sp = (1.35 + Math.random() * 0.35) * power;
-        bPos[idx * 3] = origin.x;
-        bPos[idx * 3 + 1] = origin.y;
-        bPos[idx * 3 + 2] = origin.z;
-        bVel[idx * 3] = Math.cos(th) * sp;
-        bVel[idx * 3 + 1] = Math.sin(th) * sp * 0.72 + 0.35;
-        bVel[idx * 3 + 2] = (Math.random() - 0.5) * 0.5;
-        bLife[idx] = 1.05;
-        bCol[idx * 3] = cRose.r; bCol[idx * 3 + 1] = cRose.g; bCol[idx * 3 + 2] = cRose.b;
-      }
-      burstGeo.attributes.position.needsUpdate = true;
-      burstGeo.attributes.color.needsUpdate = true;
-    }
+    // How often a rocket goes up in each chapter (seconds)
+    const FW_INTERVAL = [2.6, 2.0, 2.4, 2.2, 1.9, 0.55];
+    let fwTimer = 1.2;
 
     /* ------------------------------------------------------------------
      * 6. Keepsake 1080x1920 Poster Generator ("Hatırayı Kaydet")
@@ -2251,7 +2825,9 @@
         appState.roseElapsed = 0.0;
       }
 
-      if (next === 2 || next === 5) {
+      if (next === 2) startPelinFormation();
+
+      if (next === 1 || next === 2 || next === 5) {
         appState.targetYaw = Math.round(appState.yaw / (Math.PI * 2)) * (Math.PI * 2);
         appState.targetPitch = 0.12;
       }
@@ -2398,9 +2974,11 @@
       if (document.hidden && !appState.paused) {
         hiddenByTab = true;
         appState.paused = true;
+        SoundEngine.suspend();
       } else if (!document.hidden && hiddenByTab) {
         hiddenByTab = false;
         appState.paused = false;
+        SoundEngine.resume();
         prevTime = performance.now();
       }
     });
@@ -2523,7 +3101,7 @@
 
         // Gentle auto-orbit / sway
         if (!dragging && !prefersReducedMotion) {
-          if (appState.chapter === 2 || appState.chapter === 5) {
+          if (appState.chapter === 1 || appState.chapter === 2 || appState.chapter === 5) {
             const base = Math.round(appState.targetYaw / (Math.PI * 2)) * (Math.PI * 2);
             appState.targetYaw = base + Math.sin(elapsed * 0.45) * 0.22;
           } else {
@@ -2551,9 +3129,43 @@
           sat.rotation.y = elapsed * 1.4;
         });
 
-        // Scene II
-        scene2Group.rotation.y = elapsed * 0.12;
-        s2InnerRing.rotation.z = elapsed * 0.35;
+        // Scene II: moonlit sea + lanterns
+        if (scene2Group.visible) {
+          oceanUniforms.uTime.value = elapsed;
+          s2MoonHalo.material.opacity = 0.5 + Math.sin(elapsed * 0.8) * 0.06;
+          for (const l of s2Lanterns) {
+            l.y += l.speed * rawDt;
+            if (l.y > 2.2) {
+              l.y = -0.75;
+              l.x = (Math.random() - 0.5) * 4.2;
+              l.z = -0.6 - Math.random() * 3.6;
+            }
+            l.mesh.position.set(l.x + Math.sin(elapsed * 0.5 + l.sway) * 0.12, l.y, l.z);
+            l.mesh.rotation.y = elapsed * 0.4 + l.sway;
+            const fade = Math.min(1, (l.y + 0.75) * 2.5) * Math.min(1, (2.2 - l.y) * 1.2);
+            l.mesh.scale.setScalar(0.4 + 0.6 * fade);
+          }
+        }
+
+        // Scene III: the name being written by fireworks
+        if (appState.chapter === 2) updatePelinFormation(rawDt);
+
+        // Scene IV: petal rain
+        if (scene4Group.visible) {
+          for (let i = 0; i < PETAL_RAIN; i++) {
+            const d = s4RainData[i];
+            d.y -= d.fall * rawDt;
+            if (d.y < -1.3) { d.y = 2.4; d.x = (Math.random() - 0.5) * 4.4; }
+            d.rx += d.spin * rawDt * 0.7;
+            d.rz += d.spin * rawDt;
+            _petalDummy.position.set(d.x + Math.sin(elapsed * 0.6 + d.phase) * 0.25, d.y, d.z);
+            _petalDummy.rotation.set(d.rx, d.ry, d.rz);
+            _petalDummy.scale.setScalar(d.s);
+            _petalDummy.updateMatrix();
+            s4Rain.setMatrixAt(i, _petalDummy.matrix);
+          }
+          s4Rain.instanceMatrix.needsUpdate = true;
+        }
 
         // Scene IV: Blooming Crystal Rose
         if (appState.chapter === 3) {
@@ -2574,6 +3186,21 @@
         const uB = (uA + 0.5) % 1;
         infCurve.getPointAt(uA, s5OrbA.position);
         infCurve.getPointAt(uB, s5OrbB.position);
+        if (scene5Group.visible) {
+          for (let k = 0; k < 2; k++) {
+            const u0 = k === 0 ? uA : uB;
+            for (let i = 0; i < S5_TRAIL; i++) {
+              const u = ((u0 - i * 0.0042) % 1 + 1) % 1;
+              infCurve.getPointAt(u, _s5Tmp);
+              const o = (k * S5_TRAIL + i) * 3;
+              s5TrailPos[o] = _s5Tmp.x; s5TrailPos[o + 1] = _s5Tmp.y; s5TrailPos[o + 2] = _s5Tmp.z;
+              const f = Math.pow(1 - i / S5_TRAIL, 1.8);
+              s5TrailCol[o] = 1.0 * f; s5TrailCol[o + 1] = (k === 0 ? 0.84 : 0.7) * f; s5TrailCol[o + 2] = (k === 0 ? 0.6 : 0.74) * f;
+            }
+          }
+          s5TrailGeo.attributes.position.needsUpdate = true;
+          s5TrailGeo.attributes.color.needsUpdate = true;
+        }
 
         // Scene VI: 7-Layer Royal Heart Sanctuary + Crowns + Petals + Periodic Shooting Star
         s6Medallion.scale.setScalar(1 + beat * 0.055);
@@ -2629,22 +3256,19 @@
           }
         });
 
-        // Update Burst Physics
-        for (let i = 0; i < BURST_MAX; i++) {
-          if (bLife[i] > 0.01) {
-            bVel[i * 3] *= Math.pow(0.26, rawDt);
-            bVel[i * 3 + 1] = bVel[i * 3 + 1] * Math.pow(0.32, rawDt) - 0.55 * rawDt;
-            bVel[i * 3 + 2] *= Math.pow(0.26, rawDt);
-            bPos[i * 3] += bVel[i * 3] * rawDt;
-            bPos[i * 3 + 1] += bVel[i * 3 + 1] * rawDt;
-            bPos[i * 3 + 2] += bVel[i * 3 + 2] * rawDt;
-            bLife[i] = Math.max(0, bLife[i] - rawDt * 0.72);
-            if (bLife[i] <= 0.01) {
-              bPos[i * 3 + 1] = 9999;
-            }
+        // Fireworks: launch on a gentle rhythm, faster in the finale
+        const coverOpen = cover.hidden || cover.classList.contains("is-leaving");
+        if (coverOpen && (!prefersReducedMotion || appState.chapter === 5)) {
+          fwTimer -= rawDt;
+          if (fwTimer <= 0) {
+            const finale = appState.chapter === 5;
+            launchRocket(finale && Math.random() < 0.22 ? { type: "heart", palette: FW_PALETTES[2], scale: 1.15 } : {});
+            const base = FW_INTERVAL[appState.chapter] * (prefersReducedMotion ? 3 : 1);
+            fwTimer = base * (0.6 + Math.random() * 0.8);
           }
         }
-        burstGeo.attributes.position.needsUpdate = true;
+        updateRockets(rawDt);
+        updateBursts(rawDt);
       }
 
       // Dynamic Mobile/Desktop Framing: Keep 3D Object Cleanly in Upper Half!
@@ -2663,6 +3287,7 @@
         Math.cos(appState.yaw) * cosP * dist
       );
       camera.lookAt(0, targetY, 0);
+      camera.userData.targetY = targetY;
 
       composer.render();
     }
