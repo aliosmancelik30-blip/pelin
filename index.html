@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#050308">
+  <meta name="theme-color" content="#03050a">
   <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="Sana yazdığım küçük bir şey var.">
   <meta property="og:type" content="website">
@@ -26,9 +26,9 @@
     :root {
       --in-oklab: ;
       --in-oklch: ;
-      --bg-obsidian: #050308;
-      --bg-plum: #110515;
-      --bg-velvet: #1b0714;
+      --bg-obsidian: #03050a;
+      --bg-plum: #08101d;
+      --bg-velvet: #0f1a2c;
       --champagne: #f6d39c;
       --champagne-bright: #fde8c8;
       --rose-gold: #e89ca4;
@@ -36,7 +36,7 @@
       --pearl: #fff8f3;
       --hairline: rgba(246, 211, 156, 0.26);
       --hairline-strong: rgba(246, 211, 156, 0.58);
-      --glass-bg: rgba(12, 6, 18, 0.56);
+      --glass-bg: rgba(6, 10, 18, 0.56);
       --font-display: 'Cormorant Garamond', 'Bodoni MT', 'Didot', 'Palatino Linotype', Georgia, serif;
       --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
       --ease-luxe: cubic-bezier(0.22, 1, 0.36, 1);
@@ -113,7 +113,7 @@
       gap: 7px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(10, 5, 16, 0.46);
+      background: rgba(5, 8, 15, 0.46);
       border: 1px solid rgba(246, 211, 156, 0.22);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -164,7 +164,7 @@
     .icon-btn:hover {
       transform: scale(1.06);
       border-color: var(--hairline-strong);
-      background: rgba(28, 12, 34, 0.78);
+      background: rgba(14, 20, 32, 0.78);
     }
 
     .icon-btn:active {
@@ -273,7 +273,7 @@
       padding: 11px 26px;
       border-radius: 999px;
       border: 1px solid rgba(253, 232, 200, 0.44);
-      background: rgba(16, 7, 22, 0.52);
+      background: rgba(8, 12, 20, 0.52);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       color: var(--champagne-bright);
@@ -290,7 +290,7 @@
     .cta-hairline:hover {
       transform: translateY(-2px);
       border-color: var(--champagne-bright);
-      background: rgba(42, 14, 38, 0.72);
+      background: rgba(20, 28, 44, 0.72);
     }
 
     .cta-hairline:active {
@@ -299,14 +299,14 @@
 
     .cta-secondary {
       border-color: rgba(246, 211, 156, 0.28);
-      background: rgba(12, 6, 18, 0.42);
+      background: rgba(6, 10, 18, 0.42);
       letter-spacing: 0.18em;
       padding: 10px 18px;
     }
 
     .cta-primary-rose {
-      border-color: rgba(243, 182, 189, 0.52);
-      background: rgba(126, 18, 52, 0.36);
+      border-color: rgba(246, 211, 156, 0.6);
+      background: rgba(120, 28, 24, 0.42);
       letter-spacing: 0.18em;
       padding: 10px 18px;
     }
@@ -556,7 +556,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(5, 2, 9, 0.8);
+      background: rgba(3, 5, 10, 0.8);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       opacity: 1;
@@ -582,7 +582,7 @@
       overflow-y: auto;
       padding: clamp(24px, 5vw, 42px);
       border-radius: 26px;
-      background: linear-gradient(160deg var(--in-oklab), rgba(28, 12, 34, 0.96) 0%, rgba(12, 5, 18, 0.98) 60%, rgba(30, 10, 26, 0.96) 100%);
+      background: linear-gradient(160deg var(--in-oklab), rgba(14, 20, 32, 0.96) 0%, rgba(6, 9, 16, 0.98) 60%, rgba(16, 22, 34, 0.96) 100%);
       border: 1px solid rgba(246, 211, 156, 0.34);
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 244, 224, 0.18);
       text-align: center;
@@ -694,7 +694,7 @@
       inset: 0;
       z-index: 3;
       pointer-events: none;
-      background: radial-gradient(ellipse at 50% 38%, transparent 52%, rgba(3, 1, 6, 0.62) 100%);
+      background: radial-gradient(ellipse at 50% 38%, transparent 52%, rgba(2, 3, 6, 0.62) 100%);
     }
 
     body.is-paused .film-grain { animation-play-state: paused; }
@@ -1542,8 +1542,8 @@
     renderer.toneMappingExposure = 1.06;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050308);
-    scene.fog = new THREE.FogExp2(0x08030e, 0.032);
+    scene.background = new THREE.Color(0x05070d);
+    scene.fog = new THREE.FogExp2(0x05070d, 0.032);
 
     const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 60);
 
@@ -1724,8 +1724,8 @@
     const OCEAN_Y = -1.1;
     const envU = {
       uTime: { value: 0 },
-      uTop: { value: new THREE.Color(0x040208) },
-      uHorizon: { value: new THREE.Color(0x0a0512) },
+      uTop: { value: new THREE.Color(0x020308) },
+      uHorizon: { value: new THREE.Color(0x05070d) },
       uSunCol: { value: new THREE.Color(0xffd7b0) },
       uSunDir: { value: new THREE.Vector3(0, 0.2, -1).normalize() },
       uSunSize: { value: 0.0016 },
@@ -1735,7 +1735,7 @@
       uAurora: { value: 0 },
       uClouds: { value: 0 },
       uCloudCol: { value: new THREE.Color(0x000000) },
-      uDeep: { value: new THREE.Color(0x020107) },
+      uDeep: { value: new THREE.Color(0x010205) },
       uOcean: { value: 0 },
       uSpec: { value: 0 },
       uFlash: { value: 0 },
@@ -1745,17 +1745,17 @@
 
     const ENV_PRESETS = [
       // I: deep space around the crystal, no sea yet
-      { top: 0x040208, horizon: 0x0a0512, sun: 0xffd7b0, dir: [0, 0.3, -1], size: 0.0016, disc: 0, glow: 0, stars: 1, aurora: 0, clouds: 0, cloud: 0x000000, deep: 0x020107, ocean: 0, spec: 0, key: 0xffe6c2, keyI: 2.6, rim: 1 },
+      { top: 0x020308, horizon: 0x05070d, sun: 0xffe2c4, dir: [0, 0.3, -1], size: 0.0016, disc: 0, glow: 0, stars: 1, aurora: 0, clouds: 0, cloud: 0x000000, deep: 0x010205, ocean: 0, spec: 0, key: 0xffe6c2, keyI: 2.6, rim: 1 },
       // II: moonlit night sea
-      { top: 0x02030b, horizon: 0x161b3c, sun: 0xfff0d8, dir: [0.42, 0.09, -1], size: 0.0009, disc: 0.75, glow: 0.12, stars: 1, aurora: 0, clouds: 0, cloud: 0x000000, deep: 0x010208, ocean: 1, spec: 1, key: 0xb4c6ff, keyI: 1.2, rim: 0.06 },
-      // III: violet night for the name in fireworks
-      { top: 0x030109, horizon: 0x251036, sun: 0xffd9e0, dir: [0.3, 0.12, -1], size: 0.0009, disc: 0.55, glow: 0.12, stars: 1, aurora: 0, clouds: 0, cloud: 0x000000, deep: 0x02010a, ocean: 1, spec: 0.55, key: 0xd9c2ff, keyI: 1.0, rim: 0.08 },
+      { top: 0x01030a, horizon: 0x0e1b2f, sun: 0xe9eef7, dir: [0.42, 0.09, -1], size: 0.0009, disc: 0.75, glow: 0.12, stars: 1, aurora: 0, clouds: 0, cloud: 0x000000, deep: 0x010409, ocean: 1, spec: 1, key: 0xb9c7de, keyI: 1.2, rim: 0.03 },
+      // III: clear night for the name in fireworks
+      { top: 0x01020a, horizon: 0x0b1628, sun: 0xe9eef7, dir: [0.3, 0.12, -1], size: 0.0009, disc: 0.55, glow: 0.1, stars: 1, aurora: 0, clouds: 0, cloud: 0x000000, deep: 0x010308, ocean: 1, spec: 0.55, key: 0xaebbd4, keyI: 1.0, rim: 0.03 },
       // IV: golden sunset at sea
-      { top: 0x18234f, horizon: 0xee8660, sun: 0xffb06a, dir: [-0.12, 0.05, -1], size: 0.0017, disc: 1, glow: 0.7, stars: 0, aurora: 0, clouds: 1, cloud: 0x66385f, deep: 0x130d26, ocean: 1, spec: 1.1, key: 0xffa867, keyI: 1.5, rim: 0.06 },
-      // V: blue hour with northern lights over the lighthouse
-      { top: 0x01040c, horizon: 0x0b2336, sun: 0xd6e8ff, dir: [-0.55, 0.36, -1], size: 0.0008, disc: 0.8, glow: 0.1, stars: 0.9, aurora: 1, clouds: 0, cloud: 0x000000, deep: 0x01050a, ocean: 1, spec: 0.55, key: 0x9fc4ff, keyI: 0.9, rim: 0.05 },
-      // VI: festive night for the finale
-      { top: 0x030108, horizon: 0x1e0b24, sun: 0xffd9c0, dir: [0, 0.2, -1], size: 0.001, disc: 0, glow: 0, stars: 0.7, aurora: 0, clouds: 0, cloud: 0x000000, deep: 0x020106, ocean: 1, spec: 0, key: 0xffc9b8, keyI: 1.0, rim: 0.08 }
+      { top: 0x2b4d7c, horizon: 0xf0a060, sun: 0xffc27a, dir: [-0.12, 0.05, -1], size: 0.0017, disc: 1, glow: 0.65, stars: 0, aurora: 0, clouds: 1, cloud: 0x4c5469, deep: 0x0f2130, ocean: 1, spec: 1.1, key: 0xffb878, keyI: 1.5, rim: 0.03 },
+      // V: clear night with northern lights over the lighthouse
+      { top: 0x01030a, horizon: 0x0a1726, sun: 0xe1e9f5, dir: [-0.55, 0.36, -1], size: 0.0008, disc: 0.8, glow: 0.1, stars: 0.9, aurora: 0.75, clouds: 0, cloud: 0x000000, deep: 0x01050b, ocean: 1, spec: 0.55, key: 0xa9bcd8, keyI: 0.9, rim: 0.03 },
+      // VI: clear night for the finale
+      { top: 0x01020a, horizon: 0x0c1729, sun: 0xe9eef7, dir: [0.5, 0.15, -1], size: 0.0008, disc: 0.5, glow: 0.08, stars: 0.8, aurora: 0, clouds: 0, cloud: 0x000000, deep: 0x010308, ocean: 1, spec: 0.4, key: 0xd9d4cc, keyI: 1.0, rim: 0.03 }
     ].map((p) => ({
       ...p,
       top: new THREE.Color(p.top),
@@ -1865,7 +1865,7 @@
           float w = exp(-pow((y - center) * 5.0, 2.0)) + 0.5 * exp(-pow((y - center - 0.12) * 3.2, 2.0)) * smoothstep(center - 0.02, center + 0.1, y);
           float curtain = 0.5 + 0.5 * sin(az * 26.0 + fbm(vec2(az * 3.0, t * 3.0)) * 7.0 + t * 5.0);
           curtain = 0.35 + 0.65 * curtain * curtain;
-          vec3 ac = mix(vec3(0.12, 1.0, 0.62), vec3(0.85, 0.35, 0.95), smoothstep(center, center + 0.2, y));
+          vec3 ac = mix(vec3(0.1, 1.0, 0.5), vec3(0.25, 0.7, 0.75), smoothstep(center, center + 0.2, y));
           float sideFade = 0.55 + 0.45 * sin(az * 1.3 + 0.6);
           col += ac * w * curtain * sideFade * uAurora * 0.3 * smoothstep(0.0, 0.07, y);
         }
@@ -2451,7 +2451,7 @@
     scene4Group.add(s4Boat);
 
     // Gulls gliding across the sunset
-    const gullMat = new THREE.MeshBasicMaterial({ color: 0x2a1626, side: THREE.DoubleSide, fog: false });
+    const gullMat = new THREE.MeshBasicMaterial({ color: 0x1b1d22, side: THREE.DoubleSide, fog: false });
     function makeWing(sign) {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute([
@@ -2663,9 +2663,9 @@
     s6HeartGeo.setAttribute("color", new THREE.BufferAttribute(s6HeartCol, 3));
 
     function buildFinaleHeart() {
-      const gold = new THREE.Color(0xfde8c8);
-      const rose = new THREE.Color(0xff7c9c);
-      const ruby = new THREE.Color(0xff3d6e);
+      const gold = new THREE.Color(0xffe0a8);
+      const rose = new THREE.Color(0xff5a48);
+      const ruby = new THREE.Color(0xff3038);
       const pearl = new THREE.Color(0xfff8f3);
       for (let i = 0; i < S6_OUTLINE_N; i++) {
         const u = (i / S6_OUTLINE_N) * Math.PI * 2 + (Math.random() - 0.5) * 0.01;
@@ -2885,12 +2885,12 @@
     scene.add(mirrorPoints);
 
     const FW_PALETTES = [
-      [0xfde8c8, 0xf6d39c, 0xfff8f3],            // champagne gold
-      [0xf3b6bd, 0xff6f91, 0xfde8c8],            // rose
-      [0xff2e63, 0xffb3c6, 0xfde8c8],            // ruby
-      [0xbfe3ff, 0xfff8f3, 0xf6d39c],            // moonlit pearl-blue
-      [0xd7b8ff, 0xf3b6bd, 0xfff8f3],            // lilac
-      [0x9ff5e0, 0xfde8c8, 0xbfe3ff]             // sea glass
+      [0xffd890, 0xffc060, 0xfff4dc],            // gold
+      [0xff4a3a, 0xffb08a, 0xfff0d8],            // red
+      [0xff2e3e, 0xffd0a0, 0xfff0d8],            // deep red
+      [0xdfe9ff, 0xffffff, 0xffd890],            // silver
+      [0x8cff9a, 0xfff4dc, 0xdfe9ff],            // green
+      [0x7fb0ff, 0xffffff, 0xffd890]             // blue
     ].map((arr) => arr.map((h) => new THREE.Color(h)));
 
     function emitParticle(origin, vx, vy, vz, color, life = 1.0, decay = 0.62, drag = 0.3) {
